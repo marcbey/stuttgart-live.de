@@ -9,6 +9,7 @@ Das Repository enthält die komplette Anwendung: öffentliche Website, redaktion
 - Ruby 4.0.10 (Sicherheitskorrekturen für reguläre Ausdrücke und Zeichenumwandlung)
 - Ruby on Rails 8.1 (mindestens Sicherheits-Patch 8.1.4.1)
 - Puma 8.1.2 und msgpack 1.8.7 enthalten die für diesen Stand erforderlichen Sicherheitskorrekturen; die genauen Abhängigkeiten sind in `Gemfile.lock` festgehalten.
+- `websocket-driver` 0.9.2 sowie `ws` 7.5.14/8.23.1 schließen die gemeldeten WebSocket-Sicherheitslücken; die `ws`-Pakete gehören zu den Lighthouse-Prüfwerkzeugen.
 - PostgreSQL
 - Hotwire mit Turbo und Stimulus
 - Tailwind CSS 4 und esbuild
@@ -31,6 +32,8 @@ Die öffentliche Website sperrt ältere Browser nicht anhand ihrer Versionsnumme
 - Newsletter-Anmeldung mit Double-Opt-In, optionalem Mailjet-Sync und redaktionellen Newsletter-Drafts
 
 Der große Highlight-Slider auf der Startseite wechselt automatisch weiter, auch wenn der Mauszeiger darüber steht oder die Pfeile angeklickt wurden. Über die Pause-/Play-Taste lässt sich der automatische Wechsel steuern. Tastaturfokus pausiert den Slider; die Systemeinstellung „Bewegung reduzieren“ verhindert den automatischen Start.
+
+Auf Event-Detailseiten erscheinen ausschließlich die hochgeladenen Sliderbilder, sobald diese für Stuttgart Live freigegeben sind. Das Eventbild bleibt für die Event-Kacheln erhalten. Ohne freigegebene Sliderbilder zeigt die Detailseite weiterhin das Eventbild beziehungsweise das bisherige Import-Ersatzbild. Bei nur einem Sliderbild entfallen die Wechselpfeile.
 
 Fest eingebaute Markennennungen im Fließtext erscheinen als **STUTTGART**LIVE, ohne Leerzeichen und nur mit fettem „STUTTGART“. In reinen Textfeldern wie Seitentiteln, Metadaten, E-Mail-Betreff und Teilen-Texten lautet der Name „STUTTGART LIVE“. Die Header- und Footer-Logos sowie redaktionell gepflegte Seiteninhalte bleiben davon unabhängig. Das Footer-Logo steht weiterhin zweizeilig.
 
