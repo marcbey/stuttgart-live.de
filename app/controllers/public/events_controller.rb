@@ -561,7 +561,9 @@ module Public
       current_image = event.image_for(slot: :detail_hero, breakpoint: :desktop) ||
         event.image_for(slot: :grid_default, breakpoint: :desktop)
 
-      ([ current_image ] + event.slider_images).compact.uniq { |image| [ image.class.name, image.id ] }.map do |image|
+      images = event.slider_images.to_a.presence || [ current_image ]
+
+      images.compact.uniq { |image| [ image.class.name, image.id ] }.map do |image|
         {
           kind: design_preview_detail_image_bucket(image) || :image,
           image: image

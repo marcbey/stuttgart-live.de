@@ -170,14 +170,13 @@ class Public::Events::ShowPresenterTest < ActiveSupport::TestCase
     assert_equal "/slide-1.jpg", presenter.slider_items.first.source
     assert_equal "Slide 1 Alt", presenter.slider_items.first.alt_text
     assert_equal "Live auf der Bühne", presenter.slider_items.first.caption
-    assert_equal 2, presenter.hero_gallery_slides.size
-    assert presenter.hero_gallery_rotates?
-    assert_equal "/hero-desktop.jpg", presenter.hero_gallery_slides.first.desktop_source
-    assert_equal "/hero-mobile.jpg", presenter.hero_gallery_slides.first.mobile_source
-    assert_equal "Bildquelle: Easy Ticket Service / Veranstalter", presenter.hero_gallery_slides.first.credit
-    assert_equal "/slide-1.jpg", presenter.hero_gallery_slides.second.desktop_source
-    assert_nil presenter.hero_gallery_slides.second.caption
-    assert_equal "© Live auf der Bühne", presenter.hero_gallery_slides.second.credit
+    assert_equal 1, presenter.hero_gallery_slides.size
+    assert_not presenter.hero_gallery_rotates?
+    assert_equal "/slide-1.jpg", presenter.hero_gallery_slides.first.desktop_source
+    assert_nil presenter.hero_gallery_slides.first.mobile_source
+    assert_equal "Slide 1 Alt", presenter.hero_gallery_slides.first.alt_text
+    assert_nil presenter.hero_gallery_slides.first.caption
+    assert_equal "© Live auf der Bühne", presenter.hero_gallery_slides.first.credit
   end
 
   test "uses the actual ticket host instead of the import source for provider label" do

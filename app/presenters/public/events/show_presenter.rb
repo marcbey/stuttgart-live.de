@@ -123,7 +123,7 @@ module Public
         @hero_gallery_slides ||= begin
           slides = []
 
-          if hero_image?
+          if slider_items.empty? && hero_image?
             slides << HeroGallerySlide.new(
               desktop_source: hero_desktop_image_source,
               mobile_source: hero_mobile_image_source,

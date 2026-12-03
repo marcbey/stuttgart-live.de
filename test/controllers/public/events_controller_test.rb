@@ -6456,7 +6456,7 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "target=\"card_event_#{@published_event.id}\""
   end
 
-  test "show prefers editorial hero and renders hero rotator with slider images" do
+  test "show renders only published slider images and keeps the editorial image for cards" do
     hero_image = create_event_image(
       event: @published_event,
       purpose: EventImage::PURPOSE_DETAIL_HERO,
@@ -6469,13 +6469,19 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
       alt_text: "Slider Alt",
       sub_text: "Slider Subline"
     )
+    second_slider_image = create_event_image(
+      event: @published_event,
+      purpose: EventImage::PURPOSE_SLIDER,
+      alt_text: "Second Slider Alt",
+      sub_text: "Second Slider Credit"
+    )
     @published_event.update!(publish_slider_images_on_stuttgart_live: true)
 
     get event_url(@published_event.slug)
 
     assert_response :success
     assert_includes response.body, @published_event.artist_name
-    assert_includes response.body, "© Foto Max Mustermann"
+    assert_select ".design-detail-preview-image-credit", text: "© Foto Max Mustermann", count: 0
     assert_includes response.body, "© Slider Subline"
     assert_select ".event-detail-image-figure-rotator[data-controller='hero-rotator lightbox'][data-hero-rotator-delay-value='3000']", count: 1
     assert_select ".event-detail-image-stage-shell.highlights-slider-viewport", count: 1
@@ -6491,12 +6497,20 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".event-detail-image-dot", count: 2
     assert_select ".event-detail-slider", count: 0
     assert_select ".event-lightbox", count: 1
-    assert_includes response.body, rails_storage_proxy_path(PublicImages::Representation.ready(hero_image.file), only_path: true)
+    assert_select ".design-detail-preview-image-slide img" do |images|
+      expected_sources = [ slider_image, second_slider_image ].map do |image|
+        rails_storage_proxy_path(PublicImages::Representation.ready(image.file, size: :banner_desktop), only_path: true)
+      end
+      assert_equal expected_sources, images.map { |image| image["src"] }
+    end
+    assert_equal hero_image, @published_event.reload.image_for(slot: :grid_default, breakpoint: :desktop)
+    assert_equal hero_image, @published_event.image_for(slot: :grid_default, breakpoint: :mobile)
+    assert_includes response.body, rails_storage_proxy_path(PublicImages::Representation.ready(second_slider_image.file, size: :banner_desktop), only_path: true)
     assert_includes response.body, rails_storage_proxy_path(PublicImages::Representation.ready(slider_image.file, size: :banner_desktop), only_path: true)
     refute_includes response.body, "/rails/active_storage/blobs/redirect/"
   end
 
-  test "show appends published press images to the design detail image slider" do
+  test "show uses a single published slider image without adding the event image" do
     hero_image = create_event_image(
       event: @published_event,
       purpose: EventImage::PURPOSE_DETAIL_HERO,
@@ -6514,12 +6528,15 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     get event_url(@published_event.slug)
 
     assert_response :success
-    assert_select ".design-detail-preview-image-slide", count: 2
-    assert_select ".design-detail-preview-image-dot", count: 2
-    assert_select ".design-detail-preview-image-arrow", count: 2
-    assert_includes response.body, "Foto Max Mustermann"
+    assert_select ".design-detail-preview-image-slide", count: 1
+    assert_select ".design-detail-preview-image-dot", count: 0
+    assert_select ".design-detail-preview-image-arrow", count: 0
+    assert_select ".design-detail-preview-image-credit", text: "© Foto Max Mustermann", count: 0
     assert_includes response.body, "Slider Subline"
-    assert_includes response.body, rails_storage_proxy_path(PublicImages::Representation.ready(hero_image.file, size: :banner_desktop), only_path: true)
+    assert_select ".design-detail-preview-image-slide img", count: 1 do |images|
+      assert_equal "Slider Alt", images.first["alt"]
+      assert_not_equal rails_storage_proxy_path(PublicImages::Representation.ready(hero_image.file, size: :banner_desktop), only_path: true), images.first["src"]
+    end
     assert_includes response.body, rails_storage_proxy_path(PublicImages::Representation.ready(slider_image.file, size: :banner_desktop), only_path: true)
   end
 
