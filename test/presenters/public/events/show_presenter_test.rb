@@ -118,6 +118,34 @@ class Public::Events::ShowPresenterTest < ActiveSupport::TestCase
     assert_equal [ { label: "Published", css_class: "status-badge-published" } ], presenter.visibility_badges
   end
 
+  test "meta descriptions use readable text from HTML without changing the event copy" do
+    copy = "<div>Mia &amp; <strong>Band</strong></div><p>Live in Stuttgart.<br>Einlass&nbsp;ab 19 Uhr.</p><script>hidden()</script><style>.hidden{}</style>"
+    event = build_event(artist_name: "Mia", title: "Live", event_info: copy)
+    presenter = build_presenter(event)
+
+    assert_equal "Mia & Band Live in Stuttgart. Einlass ab 19 Uhr.", presenter.meta_description
+    assert_equal copy, event.event_info
+  end
+
+  test "meta descriptions truncate visible text after removing HTML" do
+    event = build_event(event_info: "<div>#{'<strong>Musik</strong> ' * 40}</div>")
+
+    assert_equal (("Musik " * 40).strip.truncate(160)), build_presenter(event).meta_description
+  end
+
+  test "meta descriptions separate text before block elements" do
+    event = build_event(event_info: "Intro<div>Weitere Infos<p>Zum Konzert</p></div>")
+
+    assert_equal "Intro Weitere Infos Zum Konzert", build_presenter(event).meta_description
+  end
+
+  test "empty HTML descriptions fall back to readable venue text" do
+    event = build_event(event_info: "<div><br></div>", venue: "Test Venue")
+    event.venue_record.description = "<p>Konzerte &amp; Kultur</p>"
+
+    assert_equal "Konzerte & Kultur", build_presenter(event).meta_description
+  end
+
   test "back path points to search results when the event was opened from search" do
     event = build_event(
       artist_name: "Band",
