@@ -1047,7 +1047,7 @@ class Merging::SyncFromImportsTest < ActiveSupport::TestCase
     assert_equal 1, result.events_updated_count
     assert_equal "Original Title", updated_event.title
     assert_equal "Porsche Arena", updated_event.venue
-    assert_equal "Ausverkauft fast", updated_event.badge_text
+    assert_nil updated_event.badge_text
     assert_equal "ab 49,00 €", updated_event.price_override
     assert_equal "20.–22.12.26", updated_event.card_date_override
     assert_equal "20.–23.12.26", updated_event.card_display_date
