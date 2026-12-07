@@ -39,8 +39,8 @@ module Public
       end
 
       def meta_description
-        summary = primary_description.presence || venue_description.presence
-        return summary.to_s.truncate(160) if summary.present?
+        summary = plain_text_description(primary_description).presence || plain_text_description(venue_description).presence
+        return summary.truncate(160) if summary.present?
 
         [ schema_name, meta_schedule_label, venue_location.presence ].compact.join(" · ").truncate(160)
       end
@@ -630,6 +630,16 @@ module Public
         paragraphs = normalized_text.split(/\n{2,}/).map { |paragraph| paragraph.strip }.reject(&:blank?)
         unique_paragraphs = paragraphs.uniq { |paragraph| normalize_comparison_token(paragraph) }
         unique_paragraphs.join("\n\n")
+      end
+
+      def plain_text_description(text)
+        fragment = Nokogiri::HTML.fragment(text.to_s)
+        fragment.css("script, style").remove
+        fragment.css("br, p, div, li, h1, h2, h3, h4, h5, h6, blockquote").each do |node|
+          node.add_previous_sibling(" ")
+          node.add_next_sibling(" ")
+        end
+        fragment.text.squish
       end
 
       def same_meaning?(left, right)

@@ -10,6 +10,7 @@ Das Repository enthält die komplette Anwendung: öffentliche Website, redaktion
 - Ruby on Rails 8.1 (mindestens Sicherheits-Patch 8.1.4.1)
 - Puma 8.1.2 und msgpack 1.8.7 enthalten die für diesen Stand erforderlichen Sicherheitskorrekturen; die genauen Abhängigkeiten sind in `Gemfile.lock` festgehalten.
 - `websocket-driver` 0.9.2 sowie `ws` 7.5.14/8.23.1 schließen die gemeldeten WebSocket-Sicherheitslücken; die `ws`-Pakete gehören zu den Lighthouse-Prüfwerkzeugen.
+- DOMPurify 3.5.1 enthält die Sicherheitskorrekturen für die HTML-Bereinigung im Editor; Yarn- und Bun-Lockfile halten dieselben geprüften Paketversionen fest.
 - PostgreSQL
 - Hotwire mit Turbo und Stimulus
 - Tailwind CSS 4 und esbuild
@@ -163,7 +164,9 @@ Die Event-Status und ihre sichtbaren Labels sind dabei:
 
 Wichtig für Updates bestehender Events:
 
-- Bei jedem Merge-Update werden `start_at`, `doors_at`, `badge_text`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot` neu aus den aktuellen Importdaten gesetzt.
+- Bei jedem Merge-Update werden `start_at`, `doors_at`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot` neu aus den aktuellen Importdaten gesetzt.
+- Die Banderole wird ausschließlich im Event-Editor gepflegt. Anbieter-Texte werden weder beim Anlegen noch bei späteren Importen in dieses Feld übernommen. Ein leer gespeichertes Feld bleibt leer, eigene Texte bleiben erhalten. Die Migration dieser Korrektur entfernt bereits gespeicherte Platzhalter mit dem genauen Text „Rabatt-Text“ (auch mit umgebenden Leerzeichen); andere Texte bleiben unverändert. Früher durch Imports überschriebene eigene Texte müssen bei Bedarf erneut im Editor eingetragen werden.
+- Linkvorschauen für geteilte Events sowie Suchmaschinen-Beschreibungen verwenden lesbaren Text ohne HTML-Tags. Absätze und Zeilenumbrüche werden zu Leerzeichen, HTML-Zeichen wie `&amp;` zu normalen Zeichen. Die formatierte Eventbeschreibung bleibt erhalten. Bereits zwischengespeicherte Vorschauen bei Messenger-Diensten können bis zur erneuten Abfrage noch den alten Text zeigen.
 - Das sichtbare Event-Feld `venue` verweist intern auf eine `Venue`. Im Editor gibt es dafür ein Search-as-you-type-Feld mit Vorschlägen aus den vorhandenen Venues; freie Eingaben legen beim Speichern bei Bedarf automatisch eine neue Venue an.
 - Eine im Event-Editor geänderte Location und die Location manuell angelegter Events bleiben bei späteren Importen erhalten. Dafür merkt sich das Event die redaktionelle Zuordnung (`venue_manually_assigned`). Das Speichern einer unveränderten importierten Location setzt dieses Merkmal nicht: Solche Locations werden weiterhin vom Anbieter aktualisiert. Bereits vor dieser Änderung überschriebene Korrekturen werden nicht automatisch wiederhergestellt; nach der Veröffentlichung der Korrektur die gewünschte Location erneut auswählen und speichern.
 - `primary_source` bleibt bei bereits zusammengeführten Events auf der höchst priorisierten vorhandenen Quelle. Standardmäßig gilt dabei `easyticket` vor `eventim` vor `reservix`.
@@ -425,7 +428,7 @@ Im Backend zeigen die Tabellen `Importer Jobs` und `Importer Job #...` absichtli
 - `Merge Groups`: Nur beim Merge befüllt. Zeigt, wie viele providerübergreifende Gruppen nach Dublettenzusammenführung über normalisierten Artist-Namen und Startzeit entstanden sind.
 - `Filtered`: Nur bei Provider-Läufen befüllt. Zeigt, wie viele Quelldatensätze die Orts- und Importfilter passiert haben.
 - `Inserts`: Bei Provider-Läufen entspricht das den geschriebenen Rohimporten dieses Laufs. Beim Merge ist es die Anzahl neu angelegter `Event`-Datensätze.
-- `Updates`: Nur beim Merge befüllt. Zählt bestehende `Event`-Datensätze, die in diesem Lauf aktualisiert wurden. Dabei überschreibt der Merge `start_at`, `doors_at`, `venue`, `badge_text`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot`.
+- `Updates`: Nur beim Merge befüllt. Zählt bestehende `Event`-Datensätze, die in diesem Lauf aktualisiert wurden. Dabei überschreibt der Merge `start_at`, `doors_at`, `venue`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot`.
 - `Similarity Duplicates`: Nur beim Merge befüllt. Das ist keine zusätzliche dritte Menge neben `Inserts` und `Updates`, sondern eine Teilmenge der `Updates`. Gezählt werden nur Fälle, in denen das Ähnlichkeits-Matching einen Import-Record einem bestehenden Event zuordnet.
 - `Collapsed Records`: Nur beim Merge befüllt. Das ist `Raw Imports - Merge Groups` und zeigt, wie viele aktuelle Rohimporte schon vor dem finalen Event-Upsert zu gemeinsamen Merge-Gruppen zusammengefasst wurden.
 
@@ -782,11 +785,7 @@ mise exec -- bin/ci
 
 `bin/ci` bündelt Setup, Linting, Security-Checks, die Node-Regressionstests unter `test/javascript/` einschließlich Messparser sowie Rails- und Seed-Tests. Browserharnesses unter `test/browser/` werden gezielt separat ausgeführt, da sie einen vorbereiteten lokalen App-Datenbestand benötigen. Die Rails-Tests laufen dort mit aktiviertem Bullet, damit N+1-Queries den Lauf fehlschlagen lassen. Vor einem Push sollte dieser Lauf grün sein.
 
-Falls der lokale Hetzner-Test auf macOS trotz `mise exec` auf System-Ruby 2.6 zurückfällt, liegt das an seinem temporären Benutzerverzeichnis. Mit dem installierten mise-Datenpfad und der Ruby-Version aus `mise.toml` laufen auch diese Unterprozesse mit dem richtigen Ruby, ohne Tests auszulassen:
-
-```bash
-MISE_DATA_DIR="$HOME/.local/share/mise" MISE_RUBY_VERSION=4.0.10 mise exec -- bundle exec bin/ci
-```
+Die Hetzner-Tests nutzen ein temporäres Benutzerverzeichnis für ihre Test-Schlüssel. Dabei übernehmen sie den tatsächlich verwendeten mise-Datenpfad und die Ruby-Version des Testprozesses, sodass auch auf macOS die Projektversion verwendet wird. Zusätzliche Umgebungsvariablen sind für den regulären Prüflauf nicht erforderlich.
 
 Für reine Designänderungen auf Kathis lokalem Rechner ohne Docker gibt es einen ausdrücklich gewählten Prüfmodus:
 
