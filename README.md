@@ -8,7 +8,7 @@ Das Repository enthält die komplette Anwendung: öffentliche Website, redaktion
 
 - Ruby 4.0.10 (Sicherheitskorrekturen für reguläre Ausdrücke und Zeichenumwandlung)
 - Ruby on Rails 8.1 (mindestens Sicherheits-Patch 8.1.4.1)
-- Puma 8.1.2 und msgpack 1.8.7 enthalten die für diesen Stand erforderlichen Sicherheitskorrekturen; die genauen Abhängigkeiten sind in `Gemfile.lock` festgehalten.
+- Puma 8.1.3 und msgpack 1.8.7 enthalten die für diesen Stand erforderlichen Sicherheitskorrekturen; die genauen Abhängigkeiten sind in `Gemfile.lock` festgehalten.
 - `websocket-driver` 0.9.2 sowie `ws` 7.5.14/8.23.1 schließen die gemeldeten WebSocket-Sicherheitslücken; die `ws`-Pakete gehören zu den Lighthouse-Prüfwerkzeugen.
 - DOMPurify 3.5.1 enthält die Sicherheitskorrekturen für die HTML-Bereinigung im Editor; Yarn- und Bun-Lockfile halten dieselben geprüften Paketversionen fest.
 - PostgreSQL
