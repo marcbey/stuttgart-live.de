@@ -100,7 +100,9 @@ module Ops
         raise ReleaseSupport::Error, "Sentry-Commit passt nicht zum deployten Release"
       end
       unless system("sh", "-c", "command -v sentry-cli >/dev/null 2>&1")
-        ReleaseSupport.capture("bash", "-o", "pipefail", "-c", "curl -fsSL https://sentry.io/get-cli/ | bash")
+        # The default installer now installs `sentry`, while the release scripts use `sentry-cli`.
+        ReleaseSupport.capture("bash", "-o", "pipefail", "-c", "curl -fsSL https://sentry.io/get-cli/ | bash",
+          env: { "SENTRY_CLI_VERSION" => "3.8.3" })
         ENV["PATH"] = "#{File.join(Dir.home, '.local/bin')}:#{ENV.fetch('PATH')}"
       end
       if File.executable?("bin/sentry-release")

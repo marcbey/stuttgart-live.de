@@ -54,26 +54,43 @@ class ReleaseDeploymentTest < ActiveSupport::TestCase
     end
   end
 
-  test "PR release notification binds Sentry to the image commit instead of the controls checkout" do
+  test "a clean runner installs a compatible Sentry CLI and reports the PR image commit" do
     Dir.mktmpdir do |root|
       FileUtils.mkdir_p(File.join(root, "config"))
-      FileUtils.mkdir_p(File.join(root, "bin"))
+      bin = File.join(root, "bin")
+      FileUtils.mkdir_p(bin)
       File.write(File.join(root, "config/deploy.yml"), "service: stuttgart_live_de\n")
       FileUtils.cp(Rails.root.join("bin/sentry-release"), File.join(root, "bin/sentry-release"))
-      executable = File.join(root, "bin/sentry-cli")
+      executable = File.join(root, "legacy-cli")
       File.write(executable, "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$SENTRY_TEST_LOG\"\n")
       FileUtils.chmod(0o700, executable)
+      download = File.join(bin, "curl")
+      File.write(download, <<~'SH')
+        #!/bin/sh
+        cat <<'INSTALLER'
+        case "$SENTRY_CLI_VERSION" in
+          3.*) cp "$SENTRY_TEST_CLI" "$INSTALL_PATH" ;;
+          *) touch "$(dirname "$INSTALL_PATH")/sentry" ;;
+        esac
+        INSTALLER
+      SH
+      FileUtils.chmod(0o700, download)
+      mise = ENV.fetch("PATH").split(File::PATH_SEPARATOR).map { |path| File.join(path, "mise") }.find { |path| File.executable?(path) }
+      FileUtils.ln_s(mise, File.join(bin, "mise"))
       log = File.join(root, "calls.log")
       env = { "GITHUB_REPOSITORY" => "marcbey/stuttgart-live.de", "APP_ENVIRONMENT" => "staging", "SENTRY_ENVIRONMENT" => "staging",
         "SENTRY_RELEASE" => "a" * 40, "SENTRY_AUTH_TOKEN" => "test-token", "SENTRY_TEST_LOG" => log,
-        "PATH" => "#{File.join(root, 'bin')}:#{ENV.fetch('PATH')}" }
+        "SENTRY_TEST_CLI" => executable, "INSTALL_PATH" => File.join(bin, "sentry-cli"),
+        "SENTRY_CLI_VERSION" => nil, "SENTRY_URL" => "http://127.0.0.1:1" }
       code = <<~'RUBY'
         require ARGV.shift
         Dir.chdir(ARGV.shift)
+        ENV["PATH"] = "#{Dir.pwd}/bin:/usr/bin:/bin"
         Ops::ReleaseDeployment.new(destination: 'staging').notify_sentry!(commit: 'a' * 40)
       RUBY
       out, err, status = Open3.capture3(env, "mise", "exec", "--", "bundle", "exec", "ruby", "-e", code, Rails.root.join("script/ops/deploy_release.rb").to_s, root)
       assert status.success?, out + err
+      assert_path_exists File.join(bin, "sentry-cli")
       assert_includes File.read(log), "releases finalize #{'a' * 40}"
       refute_includes File.read(log), "set-commits"
     end

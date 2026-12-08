@@ -1168,8 +1168,13 @@ benannten Secrets verwendet:
 
 Das Production-Environment verwendet weiterhin `RAILS_MASTER_KEY`, `DB_PASSWORD`,
 `MEDIA_PROXY_SECRET`, `KAMAL_SSH_PRIVATE_KEY` und `KAMAL_REGISTRY_PULL_PASSWORD`.
-Sentry ist optional; bei gesetztem `SENTRY_AUTH_TOKEN` werden `SENTRY_ORG` und
-`SENTRY_PROJECT` verwendet. Meldungen nennen das tatsächliche Deployment-Ziel.
+Sentry ist optional. Bei gesetztem `SENTRY_AUTH_TOKEN` verwendet die Meldung
+`SENTRY_ORG` und `SENTRY_PROJECT` und nennt das tatsächliche Deployment-Ziel.
+GitHub Actions installiert bei Bedarf `sentry-cli` 3.8.3 für die bestehenden
+Release-Kommandos.
+Der Produktionsworkflow meldet den Release nach Freigabe der gemeinsamen
+Host-Sperre. Schlägt die Meldung fehl, erscheint eine Warnung mit der
+ausgerollten Git-SHA im Actions-Log und der Produktionslauf bleibt erfolgreich.
 Der Ruby-Pin wird in CI und Deploy über mise gelesen. Domain, Server-IP und
 SSH-Host-Key kommen aus den versionierten Zielprofilen.
 
