@@ -48,6 +48,9 @@ export default class extends Controller {
 
     if (!this.hasTrackTarget || this.slides.length <= 1) return
 
+    this.shuffleSlides()
+    this.disableTransition()
+    this.moveToIndex(0)
     this.appendLoopClone()
     this.trackTarget.addEventListener("transitionend", this.handleTransitionEnd)
     this.trackTarget.addEventListener("pointerdown", this.handlePointerDown)
@@ -247,6 +250,43 @@ export default class extends Controller {
     this.moveToIndex(0)
     this.trackTarget.offsetHeight
     this.enableTransition()
+  }
+
+  shuffleSlides() {
+    const slides = this.slides
+    for (let index = slides.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1))
+      const slide = slides[index]
+      slides[index] = slides[randomIndex]
+      slides[randomIndex] = slide
+    }
+
+    // Avoid the same opening slide on consecutive visits in this browser tab.
+    try {
+      const storageKey = "homepage-slider-first-slide"
+      const slideKey = (slide) => slide.querySelector("a[href]")?.getAttribute("href")
+      if (slideKey(slides[0]) === window.sessionStorage.getItem(storageKey)) {
+        const replacementIndex = 1 + Math.floor(Math.random() * (slides.length - 1))
+        const firstSlide = slides[0]
+        slides[0] = slides[replacementIndex]
+        slides[replacementIndex] = firstSlide
+      }
+      if (slideKey(slides[0])) window.sessionStorage.setItem(storageKey, slideKey(slides[0]))
+    } catch {
+      // Random ordering still works when browser storage is unavailable.
+    }
+
+    slides.forEach((slide, index) => {
+      slide.querySelectorAll("img").forEach((image) => {
+        image.loading = index === 0 ? "eager" : "lazy"
+        if (index === 0) {
+          image.setAttribute("fetchpriority", "high")
+        } else {
+          image.removeAttribute("fetchpriority")
+        }
+      })
+      this.trackTarget.appendChild(slide)
+    })
   }
 
   appendLoopClone() {

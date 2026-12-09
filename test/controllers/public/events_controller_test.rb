@@ -3366,7 +3366,7 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".event-card-copy h2", text: final_event.artist_name
   end
 
-  test "index orders tagestipp lane chronologically including reservix" do
+  test "index puts todays highlights first and paginates remaining tagestipps chronologically" do
     today_start = Time.zone.now.change(hour: 20, min: 0, sec: 0)
 
     sks_today_event = Event.create!(
@@ -3381,6 +3381,20 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
       published_at: 1.day.ago,
       primary_source: "eventim",
       promoter_id: AppSetting.sks_promoter_ids.first,
+      source_snapshot: {}
+    )
+
+    highlighted_today_event = Event.create!(
+      slug: "tagestipp-highlighted-today-event",
+      source_fingerprint: "test::homepage::tagestipp::highlighted",
+      title: "Highlighted Spotlight Event",
+      artist_name: "Highlighted Today Artist",
+      start_at: today_start + 1.hour,
+      venue: "Highlight Venue",
+      city: "Stuttgart",
+      status: "published",
+      published_at: 1.day.ago,
+      highlighted: true,
       source_snapshot: {}
     )
 
@@ -3467,11 +3481,10 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     names = tagestipp_section.css(".design-preview-card-title").map { |title| title.text.squish }
 
     assert_equal Public::EventsController::HOME_DESIGN_LANE_LIMIT, names.size
-    assert_equal (3..9).to_a.reverse.map { |index| "Tagestipp Filler Artist #{index}" }, names
+    assert_equal [ highlighted_today_event.artist_name, sks_today_event.artist_name ] + (5..9).to_a.reverse.map { |index| "Tagestipp Filler Artist #{index}" }, names
     assert_not_includes names, today_event.artist_name
     assert_not_includes names, late_today_event.artist_name
     assert_not_includes names, reservix_today_event.artist_name
-    assert_not_includes names, sks_today_event.artist_name
     assert_not_includes names, tomorrow_event.artist_name
 
     get homepage_lane_events_url(lane: "tagestipp", mode: "cards", filter: "all")
@@ -3480,11 +3493,10 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     names = card_title_texts(Nokogiri::HTML.parse(response.body))
 
     assert_equal 10, names.size
-    assert_equal (0..9).to_a.reverse.map { |index| "Tagestipp Filler Artist #{index}" }, names
+    assert_equal [ highlighted_today_event.artist_name, sks_today_event.artist_name ] + (2..9).to_a.reverse.map { |index| "Tagestipp Filler Artist #{index}" }, names
     assert_not_includes names, today_event.artist_name
     assert_not_includes names, late_today_event.artist_name
     assert_not_includes names, reservix_today_event.artist_name
-    assert_not_includes names, sks_today_event.artist_name
     assert_not_includes names, tomorrow_event.artist_name
 
     next_cursor = response.headers["X-Homepage-Lane-Next-Cursor"]
@@ -3492,10 +3504,23 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, today_event.artist_name
-    assert_includes response.body, sks_today_event.artist_name
+    assert_not_includes response.body, sks_today_event.artist_name
+    assert_not_includes response.body, highlighted_today_event.artist_name
+    assert_equal [ "Tagestipp Filler Artist 1", "Tagestipp Filler Artist 0", today_event.artist_name, reservix_today_event.artist_name, late_today_event.artist_name ], card_title_texts(Nokogiri::HTML.parse(response.body))
+    assert_empty response.headers["X-Homepage-Lane-Next-Cursor"]
     assert_includes response.body, late_today_event.artist_name
     assert_includes response.body, reservix_today_event.artist_name
     assert_not_includes response.body, tomorrow_event.artist_name
+
+    cursor = nil
+    [ highlighted_today_event.artist_name, sks_today_event.artist_name, "Tagestipp Filler Artist 9" ].each do |expected_artist|
+      get homepage_lane_events_url(lane: "tagestipp", per_page: 1, cursor: cursor, mode: "cards", filter: "all")
+
+      assert_response :success
+      assert_equal [ expected_artist ], card_title_texts(Nokogiri::HTML.parse(response.body))
+      cursor = response.headers["X-Homepage-Lane-Next-Cursor"]
+      assert_predicate cursor, :present?
+    end
   end
 
   test "tagestipp hides event series badge when only today remains" do

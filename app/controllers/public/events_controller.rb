@@ -687,7 +687,7 @@ module Public
         cursor: cursor,
         per_page: normalized_homepage_lane_per_page(per_page),
         deduplicate_series: identifier != "search",
-        prioritize_search: identifier == "search"
+        prioritize_highlights: identifier.in?(%w[search tagestipp])
       ).call
     end
 
@@ -706,7 +706,7 @@ module Public
       when "tagestipp"
         [
           tagestipp_relation,
-          homepage_lane_context(lane: "tagestipp")
+          homepage_lane_context(lane: "tagestipp", order: "highlights_first")
         ]
       when "under_30"
         [
@@ -1079,7 +1079,7 @@ module Public
         filter: Public::Events::BrowseState::FILTER_ALL,
         event_date: Time.zone.today,
         query: nil
-      ).reorder(:start_at, :id)
+      ).search_priority_first
     end
 
     def assign_lane_page(lane)
