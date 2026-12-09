@@ -451,7 +451,7 @@
   <% Array(@home_genre_lanes).each do |lane| %>
     <section class="design-preview-section design-preview-list-section design-preview-lane genre-lane-section"
              aria-labelledby="design-preview-genre-lane-<%= lane.group.slug %>"
-             data-controller="homepage-lane"
+             data-controller="highlights-slider homepage-lane"
              data-homepage-lane-card-mode-value="design_cards"
              data-homepage-lane-per-page-value="<%= Public::EventsController::HOME_DESIGN_LANE_LIMIT %>"
              data-homepage-lane-lane-value="genre:<%= lane.group.slug %>"
@@ -472,18 +472,40 @@
           <h2 id="design-preview-genre-lane-<%= lane.group.slug %>"><%= lane.group.name %></h2>
         <% end %>
       </div>
-      <div data-controller="genre-labels" class="design-preview-card-row" data-homepage-lane-target="track">
-        <% if lane.events.any? %>
-          <%= render "design_preview_event_grid",
-                     events: lane.events,
-                     browse_state: @browse_state,
-                     strict_proxy: strict_proxy,
-                     effective_series_ids: lane.effective_series_ids,
-                     series_counts_by_id: lane.series_counts_by_id,
-                     show_card_kicker: false %>
-        <% else %>
-          <article class="homepage-lane-initial-placeholder" aria-hidden="true"></article>
-        <% end %>
+      <div class="design-preview-lane-viewport">
+        <button type="button"
+                class="design-preview-lane-arrow design-preview-lane-arrow--prev"
+                aria-label="<%= lane.group.name %> zurück"
+                data-highlights-slider-target="previousButton"
+                data-action="highlights-slider#previous">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 6 9 12l6 6"></path>
+          </svg>
+        </button>
+        <div data-controller="genre-labels" class="design-preview-card-row"
+             data-highlights-slider-target="track"
+             data-homepage-lane-target="track">
+          <% if lane.events.any? %>
+            <%= render "design_preview_event_grid",
+                       events: lane.events,
+                       browse_state: @browse_state,
+                       strict_proxy: strict_proxy,
+                       effective_series_ids: lane.effective_series_ids,
+                       series_counts_by_id: lane.series_counts_by_id,
+                       show_card_kicker: false %>
+          <% else %>
+            <article class="homepage-lane-initial-placeholder" aria-hidden="true"></article>
+          <% end %>
+        </div>
+        <button type="button"
+                class="design-preview-lane-arrow design-preview-lane-arrow--next"
+                aria-label="<%= lane.group.name %> weiter"
+                data-highlights-slider-target="nextButton"
+                data-action="highlights-slider#next">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m9 6 6 6-6 6"></path>
+          </svg>
+        </button>
       </div>
     </section>
   <% end %>

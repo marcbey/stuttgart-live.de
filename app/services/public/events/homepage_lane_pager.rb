@@ -24,12 +24,12 @@ module Public
         Rails.application.message_verifier(CURSOR_SALT)
       end
 
-      def initialize(relation:, context:, cursor: nil, per_page: DEFAULT_PER_PAGE, deduplicate_series: true, prioritize_search: false)
-        @prioritize_search = prioritize_search
+      def initialize(relation:, context:, cursor: nil, per_page: DEFAULT_PER_PAGE, deduplicate_series: true, prioritize_highlights: false)
+        @prioritize_highlights = prioritize_highlights
         eager_load = relation.eager_loading?
         @preload_associations = relation.preload_values + (eager_load ? [] : relation.includes_values)
         scope = eager_load ? relation.except(:preload) : relation.except(:includes, :preload)
-        @relation = prioritize_search ? scope.select(Event.arel_table[Arel.star], search_priority_expression.as("lane_page_priority")) : scope
+        @relation = prioritize_highlights ? scope.select(Event.arel_table[Arel.star], search_priority_expression.as("lane_page_priority")) : scope
         @deduplicate_series = deduplicate_series
         @context = normalized_context(context)
         @per_page = normalized_per_page(per_page)
@@ -54,7 +54,7 @@ module Public
 
       private
 
-      attr_reader :context, :cursor_payload, :per_page, :relation, :deduplicate_series, :prioritize_search, :preload_associations
+      attr_reader :context, :cursor_payload, :per_page, :relation, :deduplicate_series, :prioritize_highlights, :preload_associations
 
       def preload_event_associations(events)
         return if events.empty? || preload_associations.empty?
@@ -108,7 +108,7 @@ module Public
         {
           "last_start_at" => event.start_at.iso8601(6),
           "last_id" => event.id,
-          "last_priority" => (event[:lane_page_priority] if prioritize_search),
+          "last_priority" => (event[:lane_page_priority] if prioritize_highlights),
           "seen_series_ids" => seen_series_ids.to_a,
           "position" => position + selected_count
         }
@@ -137,7 +137,7 @@ module Public
       def relation_after_position(start_at, id, priority: nil, scope: relation)
         events = Event.arel_table
         chronological_condition = events[:start_at].gt(start_at).or(events[:start_at].eq(start_at).and(events[:id].gt(id)))
-        return scope.where(chronological_condition) unless prioritize_search
+        return scope.where(chronological_condition) unless prioritize_highlights
 
         scope.where(search_priority_expression.gt(priority).or(search_priority_expression.eq(priority).and(chronological_condition)))
       end

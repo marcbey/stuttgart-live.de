@@ -90,6 +90,8 @@ module Merging
 
       def assign_event_series(event, records)
         return if event.event_series_locked_by_editor?
+        return if event.series_card_date_override.present?
+        return if !event.event_series? && event.card_date_override.present?
 
         series = imported_event_series_for(records)
         event.event_series_assignment = "auto"

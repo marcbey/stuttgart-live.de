@@ -32,7 +32,9 @@ Die öffentliche Website sperrt ältere Browser nicht anhand ihrer Versionsnumme
 - Manuelles Social-Publishing für Event-Posts auf Facebook und Instagram
 - Newsletter-Anmeldung mit Double-Opt-In, optionalem Mailjet-Sync und redaktionellen Newsletter-Drafts
 
-Der große Highlight-Slider auf der Startseite wechselt automatisch weiter, auch wenn der Mauszeiger darüber steht oder die Pfeile angeklickt wurden. Über die Pause-/Play-Taste lässt sich der automatische Wechsel steuern. Tastaturfokus pausiert den Slider; die Systemeinstellung „Bewegung reduzieren“ verhindert den automatischen Start.
+Der große Highlight-Slider auf der Startseite mischt seine Bilder bei jedem Seitenaufruf zufällig. Bei mehreren Bildern beginnt er im selben Browser-Tab mit einem anderen Bild als beim vorherigen Aufruf, sofern der Browser Sitzungsspeicher erlaubt. Er zeigt alle Bilder einmal in dieser Reihenfolge, bevor der Durchlauf erneut beginnt. Der automatische Wechsel läuft auch weiter, wenn der Mauszeiger darüber steht oder die Pfeile angeklickt wurden. Über die Pause-/Play-Taste lässt sich der automatische Wechsel steuern. Tastaturfokus pausiert den Slider; die Systemeinstellung „Bewegung reduzieren“ verhindert den automatischen Start.
+
+Im Tagestipp („Heute in Stuttgart“) stehen die heutigen Highlights zuerst: sowohl Events unserer hinterlegten Veranstalter als auch redaktionell markierte Highlights. Innerhalb der Highlights und anschließend bei den übrigen Events gilt die Reihenfolge nach Beginn. Diese Reihenfolge bleibt auch beim Nachladen erhalten.
 
 Auf Event-Detailseiten erscheinen ausschließlich die hochgeladenen Sliderbilder, sobald diese für Stuttgart Live freigegeben sind. Das Eventbild bleibt für die Event-Kacheln erhalten. Ohne freigegebene Sliderbilder zeigt die Detailseite weiterhin das Eventbild beziehungsweise das bisherige Import-Ersatzbild. Bei nur einem Sliderbild entfallen die Wechselpfeile.
 
@@ -177,7 +179,7 @@ Wichtig für Updates bestehender Events:
 - Der Editor bleibt nach Save, Publish und Unpublish beim bearbeiteten Event, auch wenn es anschließend nicht mehr zum Filter der Seitenleiste passt. „Auto next“ wurde entfernt. „Zurück“ führt zur Seite, von der der Editor geöffnet wurde; ohne bekannte Herkunft zur Startseite.
 - Im Event-Editor kann die sichtbare Ticket-URL zusätzlich als manueller Override gespeichert werden. Dieser Override wird als eigenes `event_offer` mit `source = manual` angelegt oder aktualisiert und überschreibt keine importierten Offers direkt.
 - Ein bloßes erneutes Speichern einer unveränderten importierten Ticket-URL erzeugt dabei bewusst kein zusätzliches manuelles Offer.
-- Im Backend zeigt der Editor bei vorhandenem manuellem Override künftig diesen Wert an. Für die öffentliche Ticketlogik bleiben importierte Offers und deren Priorisierung weiterhin maßgeblich.
+- Ein manuell korrigierter Ticketlink gilt für den bearbeiteten Termin und hat im Editor sowie öffentlich Vorrang. Er bleibt bei erneuten Imports erhalten, während die Anbieter-Angebote im Hintergrund weiter aktualisiert werden. Andere Termine derselben Reihe behalten ihre eigenen Ticketlinks. Ein leer gespeichertes Ticketfeld ohne manuelle Ausverkauft-Markierung entfernt die Korrektur und verwendet wieder den Anbieter-Link.
 - Auf Desktop zeigt die öffentliche Detailseite unter „Tickets sichern“ in kleiner Schrift „Weiterleitung zu …“ mit dem Ticketanbieter. Mobil ist der Hinweis samt Pfeil ausgeblendet, damit die feste Buttonleiste kompakt bleibt. Der Anbietername richtet sich nach der tatsächlich verlinkten Domain; unbekannte Ziele heißen neutral „Ticketanbieter“. Screenreader erhalten zusätzlich den Hinweis, dass der Link einen neuen Tab öffnet.
 - Easy-Ticket-Veranstaltungslinks führen für Russ und Music Circus in den [MRuss-Shop](https://partnershop.easyticket.de/3b38659fef6bcc38e100c728435ba8e9), für andere Veranstalter in den [ETS-Gesamt-Einzelshop](https://partnershop.easyticket.de/c2b3ee865fb7464a68403f97966923d8). Die Veranstaltung im Link bleibt erhalten. Die Zuordnung erfolgt beim Anzeigen anhand der Veranstalter-Kennungen, Namen und zusammengeführten Importquellen; sie gilt auch für bestehende Events und manuelle Easy-Ticket-Links, ohne erneuten Import. Russ nutzt die vorhandenen `sks_promoter_ids`; Music Circus wird unter anderem an Easy-Ticket-Kennung `141` und Eventim-Kennung `36` erkannt. Links ohne erkennbare Veranstaltungsnummer führen zur passenden Shop-Startseite. Andere Ticketanbieter und reine Dokumentlinks bleiben unverändert.
 - Hinweise aus dem Feld `Banderole`, etwa „Tickets an der Abendkasse“, erscheinen auf der Event-Detailseite unter dem Preis. Fehlt ein Preis, steht der Hinweis am Ende der Veranstaltungsdaten. Der allgemeine Platzhalter „Tickets“ wird ausgeblendet.
@@ -321,7 +323,9 @@ Für die Badge-Logik im Backend gilt bewusst eine redaktionelle Regel:
 
 ### Wie Event-Reihen im Frontend wirken
 
-Für eine Zeitspanne auf der Kachel kann die Redaktion im Event-Editor das optionale Feld **Datumsanzeige auf der Kachel** ausfüllen, zum Beispiel mit `10.–14.02.27`. Bei einer Event-Reihe gilt der Eintrag gemeinsam für alle Termine und lässt sich bei jedem Termin bearbeiten. Er bleibt auch am 13.02. sichtbar, während die gemeinsame Kachel zum nächsten anstehenden Termin führt. Ohne Event-Reihe gilt der Text nur für das bearbeitete Event. Beginn, Ticketlinks, Kalender und die einzelnen Vorstellungen bleiben unverändert. Ist das Feld leer, erscheint wieder das normale Datum. Der Eintrag bleibt bei erneuten Imports erhalten.
+Für eine Zeitspanne auf der Kachel kann die Redaktion im Event-Editor das optionale Feld **Datumsanzeige auf der Kachel** ausfüllen, zum Beispiel mit `10.–14.02.27`. Bei einer Event-Reihe gilt der Eintrag gemeinsam für alle Termine und lässt sich bei jedem Termin bearbeiten. Er bleibt auch am 13.02. sichtbar, während die gemeinsame Kachel zum nächsten anstehenden Termin führt. Ohne Event-Reihe gilt der Text nur für das bearbeitete Event. Beginn, Ticketlinks, Kalender und die einzelnen Vorstellungen bleiben unverändert. Ist das Feld leer, erscheint wieder das normale Datum.
+
+Solange eine manuelle Datumsanzeige eingetragen ist, behält der Import die bisherige Reihenzuordnung der betroffenen Termine bei – auch wenn der Anbieter eine andere oder keine Reihe mehr liefert. Ein Einzeltermin mit eigener Datumsanzeige bleibt entsprechend ein Einzeltermin. Preise und andere automatisch gepflegte Importdaten werden weiterhin aktualisiert. Nach dem Leeren der Datumsanzeige folgt die Reihenzuordnung beim nächsten Import wieder dem Anbieter, sofern die Redaktion sie nicht zusätzlich manuell festgelegt hat. Bereits verlorene Zeiträume lassen sich damit nicht rekonstruieren und müssen einmal erneut eingetragen werden.
 
 Im öffentlichen Frontend gilt eine strengere, sichtbarkeitsbezogene Regel als im Backend. Für die Termin-Wolke auf Karten und in Listen muss eine Event-Reihe mindestens zwei öffentlich sichtbare Termine ab heute haben. Ist nur noch ein Termin übrig, entfällt die Wolke.
 
@@ -418,6 +422,8 @@ Abgesagte Events erscheinen nicht im Highlightbereich der Startseite (Slider, Ka
 
 Die Startseiten-Highlights passen ihre Auswahl an die Bildschirmbreite an: Zwischen 768 und 1279 Pixeln stehen vier größere Event-Kacheln neben dem Hauptslider. Auf Laptopbreiten von 1280 bis 1535 Pixeln hat das Kachelraster drei Spalten und rechts daneben die hochkantige Video-Kachel. Dafür werden weniger Events gezeigt; breite und hohe Bildformate bleiben erhalten. Slider, Kacheln und Video wachsen dort gemeinsam bis knapp an den unteren Rand des anfangs sichtbaren Browserfensters. Ab 1536 Pixeln erscheint das vollständige Raster mit vier Spalten und Video. Auf dem Handy bleibt die horizontal scrollbar angeordnete Event-Reihe erhalten. Zur vollständigen Übersicht führen die Überschrift `Unsere Highlights` und der Link `Alle Highlights anzeigen`, der mobil unter den Highlight-Kacheln steht.
 
+Die Genre-Reihen auf der Startseite lassen sich auf größeren Bildschirmen wie „Heute in Stuttgart“ über Vor- und Zurück-Pfeile durchblättern. Weitere Events werden bei Bedarf nachgeladen. Auf dem Handy werden die Reihen durch Wischen bedient.
+
 Mobil bleibt die Seite im Hintergrund stehen, solange Menü, Suche oder Merkliste geöffnet sind. Längere Inhalte lassen sich innerhalb des geöffneten Bereichs scrollen. Nach dem Schließen bleibt die vorherige Seitenposition erhalten.
 
 ### Kennzahlen in "Importer Jobs"
@@ -428,7 +434,7 @@ Im Backend zeigen die Tabellen `Importer Jobs` und `Importer Job #...` absichtli
 - `Merge Groups`: Nur beim Merge befüllt. Zeigt, wie viele providerübergreifende Gruppen nach Dublettenzusammenführung über normalisierten Artist-Namen und Startzeit entstanden sind.
 - `Filtered`: Nur bei Provider-Läufen befüllt. Zeigt, wie viele Quelldatensätze die Orts- und Importfilter passiert haben.
 - `Inserts`: Bei Provider-Läufen entspricht das den geschriebenen Rohimporten dieses Laufs. Beim Merge ist es die Anzahl neu angelegter `Event`-Datensätze.
-- `Updates`: Nur beim Merge befüllt. Zählt bestehende `Event`-Datensätze, die in diesem Lauf aktualisiert wurden. Dabei überschreibt der Merge `start_at`, `doors_at`, `venue`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot`.
+- `Updates`: Nur beim Merge befüllt. Zählt bestehende `Event`-Datensätze, die in diesem Lauf aktualisiert wurden. Dabei überschreibt der Merge `start_at`, `doors_at`, `venue`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot`. Die Banderole bleibt unverändert.
 - `Similarity Duplicates`: Nur beim Merge befüllt. Das ist keine zusätzliche dritte Menge neben `Inserts` und `Updates`, sondern eine Teilmenge der `Updates`. Gezählt werden nur Fälle, in denen das Ähnlichkeits-Matching einen Import-Record einem bestehenden Event zuordnet.
 - `Collapsed Records`: Nur beim Merge befüllt. Das ist `Raw Imports - Merge Groups` und zeigt, wie viele aktuelle Rohimporte schon vor dem finalen Event-Upsert zu gemeinsamen Merge-Gruppen zusammengefasst wurden.
 
@@ -784,6 +790,8 @@ mise exec -- bin/ci
 ```
 
 `bin/ci` bündelt Setup, Linting, Security-Checks, die Node-Regressionstests unter `test/javascript/` einschließlich Messparser sowie Rails- und Seed-Tests. Browserharnesses unter `test/browser/` werden gezielt separat ausgeführt, da sie einen vorbereiteten lokalen App-Datenbestand benötigen. Die Rails-Tests laufen dort mit aktiviertem Bullet, damit N+1-Queries den Lauf fehlschlagen lassen. Vor einem Push sollte dieser Lauf grün sein.
+
+Bei Updates von JavaScript-Bibliotheken müssen `yarn.lock` (Installation und App-Build) und `bun.lock` (Sicherheitsprüfung) dieselben korrigierten Versionen enthalten. Anschließend mit `yarn install --frozen-lockfile` installieren und den vollständigen `bin/ci`-Lauf ausführen, damit die tatsächlich verwendeten Bibliotheken und der Sicherheitscheck zusammenpassen. Beim Texteditor Trix ist außerdem dessen eigenes Update nötig, da er DOMPurify bereits mitliefert.
 
 Die Hetzner-Tests nutzen ein temporäres Benutzerverzeichnis für ihre Test-Schlüssel. Dabei übernehmen sie den tatsächlich verwendeten mise-Datenpfad und die Ruby-Version des Testprozesses, sodass auch auf macOS die Projektversion verwendet wird. Zusätzliche Umgebungsvariablen sind für den regulären Prüflauf nicht erforderlich.
 
