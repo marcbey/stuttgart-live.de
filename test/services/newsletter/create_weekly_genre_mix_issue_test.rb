@@ -29,10 +29,7 @@ class Newsletter::CreateWeeklyGenreMixIssueTest < ActiveSupport::TestCase
     assert_equal "Sarah", issue.team_tip_name
     assert_equal "unsere Event-Highlights der Woche, handverlesen statt wahllos zusammengestellt.\nRegelmäßig frisch. Persönlich für dich. ♥",
                  issue.intro
-    assert_equal "Mein ganz persönlicher Tipp für euch: Lorem ipsum dolor sit amet, consetetur sadipscing elitr, " \
-                 "sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. " \
-                 "At vero eos et accusam et justo duo dolores et ea rebum.",
-                 issue.team_tip_text
+    assert_equal "Mein ganz persönlicher Tipp für euch:", issue.team_tip_text
     assert_includes issue.newsletter_issue_items.map(&:item), regular_event
     assert_includes issue.newsletter_issue_items.map(&:item), highlight_event
     assert_equal "pop-indie-singer-songwriter", issue.newsletter_issue_items.find_by!(item: highlight_event).section_key

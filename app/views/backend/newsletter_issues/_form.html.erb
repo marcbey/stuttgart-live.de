@@ -30,26 +30,31 @@
   </section>
 
   <section class="editor-form-section newsletter-editor-section" data-controller="newsletter-team-tip">
-    <h3 class="newsletter-section-title newsletter-section-title-strong">Persönlicher Tipp</h3>
+    <h3 class="newsletter-section-title newsletter-section-title-strong">Persönliche Empfehlung</h3>
+    <label class="form-checkbox">
+      <%= form.check_box :team_tip_enabled %>
+      <span>Empfehlung anzeigen</span>
+    </label>
     <div class="form-grid">
       <label class="form-field">
-        <span>Team</span>
+        <span>Empfohlen von</span>
         <%= form.select :team_tip_profile_key,
                         options_for_select(
-                          Newsletter::TeamTipProfiles.all.map { |profile| [ profile.name, profile.key, { "data-tip-title": "#{profile.name}s Wochentipp" } ] },
+                          Newsletter::TeamTipProfiles.all.map { |profile| [ profile.name, profile.key, { "data-tip-title": "Empfehlung" } ] },
                           issue.team_tip_profile_key
                         ),
-                        { include_blank: "Kein persönlicher Tipp" },
+                        { include_blank: "Keine Person ausgewählt" },
                         class: "form-input",
                         data: { newsletter_team_tip_target: "profile", action: "change->newsletter-team-tip#updateTitle" } %>
       </label>
       <label class="form-field form-field-full">
-        <span>Tipp-Überschrift</span>
-        <%= form.text_field :team_tip_title, value: issue.display_team_tip_title, class: "form-input", maxlength: 120, data: { newsletter_team_tip_target: "title" } %>
+        <span>Bezeichnung</span>
+        <%= form.text_field :team_tip_title, value: issue.display_team_tip_title, class: "form-input", maxlength: 120, aria: { describedby: dom_id(issue, :team_tip_title_hint) }, data: { newsletter_team_tip_target: "title" } %>
+        <small id="<%= dom_id(issue, :team_tip_title_hint) %>">„von“ und der Vorname werden automatisch ergänzt, z. B. „Empfehlung von Kathi“.</small>
       </label>
       <label class="form-field form-field-full">
-        <span>Tipp-Text</span>
-        <%= form.text_area :team_tip_text, class: "form-input", rows: 5, placeholder: "Ca. 5 Zeilen Wochentipp" %>
+        <span>Zitat</span>
+        <%= form.text_area :team_tip_text, class: "form-input", rows: 3, placeholder: "Mein ganz persönlicher Tipp für euch:" %>
       </label>
       <label class="form-field form-field-full">
         <span>Verlinktes Event</span>
