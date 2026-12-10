@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_093000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -500,6 +500,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120000) do
     t.bigint "sent_by_id"
     t.string "status", default: "draft", null: false
     t.string "subject", null: false
+    t.boolean "team_tip_enabled", default: true, null: false
     t.bigint "team_tip_event_id"
     t.string "team_tip_image_url"
     t.string "team_tip_name"

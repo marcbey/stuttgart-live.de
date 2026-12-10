@@ -59,6 +59,7 @@ module Newsletter
         <!doctype html>
         <html>
           <head>
+            <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <style>
               body, table, td, a {
@@ -190,34 +191,35 @@ module Newsletter
                   line-height: 1.48 !important;
                 }
 
+                .newsletter-team-tip {
+                  padding: 16px 24px !important;
+                }
+
                 .newsletter-team-tip-title {
-                  font-size: 19px !important;
-                  line-height: 1.18 !important;
-                }
-
-                .newsletter-team-tip-text {
-                  font-size: 15px !important;
-                  line-height: 1.42 !important;
-                }
-
-                .newsletter-team-tip-desktop-row {
                   display: none !important;
                 }
 
-                .newsletter-team-tip-mobile-row {
-                  display: table-row !important;
-                  max-height: none !important;
-                  overflow: visible !important;
-                  mso-hide: none !important;
+                .newsletter-team-tip-avatar-cell {
+                  vertical-align: top !important;
                 }
 
-                .newsletter-team-tip-mobile-content {
-                  text-align: left !important;
+                .newsletter-team-tip-text {
+                  font-size: 20px !important;
+                  line-height: 1.25 !important;
                 }
 
-                .newsletter-team-tip-mobile-avatar-wrap {
-                  padding-bottom: 12px !important;
-                  text-align: left !important;
+                .newsletter-team-tip-event-image-cell {
+                  width: 88px !important;
+                  padding-right: 12px !important;
+                }
+
+                .newsletter-team-tip-event-image {
+                  width: 88px !important;
+                  height: 88px !important;
+                }
+
+                .newsletter-team-tip-event-title {
+                  font-size: 18px !important;
                 }
 
                 .newsletter-jump-title {
@@ -299,9 +301,10 @@ module Newsletter
                       <td style="padding:0;">
                         #{browser_view_link_html}
                         #{opening_html}
+                        #{team_tip_html}
                         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
                           <tr>
-                            <td style="padding:0 24px 24px;">
+                            <td style="padding:20px 24px 24px;">
                               #{items_html}
                               #{footer_html}
                             </td>
@@ -338,14 +341,11 @@ module Newsletter
       <<~HTML
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
           <tr>
-            <td class="newsletter-weekly-header" bgcolor="#ffffff" style="padding:24px 24px 22px;background:#fff;color:#102223;border-bottom:1px solid #dfe6e4;">
+            <td class="newsletter-weekly-header" bgcolor="#ffffff" style="padding:24px 24px 22px;background:#fff;color:#102223;">
               #{weekly_brand_logo_html}
               <h1 class="newsletter-header-title" style="margin:0 0 10px;font-size:20px;line-height:1.08;font-weight:800;letter-spacing:.01em;text-transform:uppercase;color:#102223;">#{escape(issue.display_header_title.to_s.upcase)}</h1>
               #{weekly_intro_html}
             </td>
-          </tr>
-          <tr>
-            <td height="20" style="height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;">&nbsp;</td>
           </tr>
         </table>
       HTML
@@ -454,40 +454,19 @@ module Newsletter
       <<~HTML
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
           <tr>
-            <td style="padding:0 0 24px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;border-spacing:0;">
+            <td class="newsletter-team-tip" bgcolor="#edf8f8" style="padding:16px 24px;background:#edf8f8;">
+              <table class="newsletter-team-tip-header" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
                 <tr>
-                  <td bgcolor="#f0faf9" style="padding:18px;border:1px solid #d4d7d4;border-radius:14px;background:#f0faf9;">
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-                      <tr class="newsletter-team-tip-desktop-row">
-                        <td width="70" valign="top" style="width:70px;vertical-align:top;">
-                          #{team_tip_avatar_html}
-                        </td>
-                        <td width="16" style="width:16px;font-size:1px;line-height:1px;">&nbsp;</td>
-                        <td valign="top" style="vertical-align:top;">
-                          <h2 class="newsletter-team-tip-title" style="margin:0 0 8px;font-size:18px;line-height:1.15;font-weight:600;">#{escape(issue.display_team_tip_title)}</h2>
-                          #{team_tip_quote_html}
-                          #{team_tip_event_html}
-                        </td>
-                      </tr>
-                      <!--[if !mso]><!-->
-                        <tr class="newsletter-team-tip-mobile-row" style="display:none;mso-hide:all;max-height:0;overflow:hidden;">
-                          <td colspan="3" align="left" style="padding:0;text-align:left;">
-                            <div class="newsletter-team-tip-mobile-avatar-wrap" style="padding-bottom:12px;text-align:left;">
-                              #{team_tip_avatar_html}
-                            </div>
-                            <div class="newsletter-team-tip-mobile-content" style="text-align:left;">
-                              <h2 class="newsletter-team-tip-title" style="margin:0 0 8px;font-size:18px;line-height:1.15;font-weight:600;">#{escape(issue.display_team_tip_title)}</h2>
-                              #{team_tip_quote_html}
-                              #{team_tip_event_html}
-                            </div>
-                          </td>
-                        </tr>
-                      <!--<![endif]-->
-                    </table>
+                  <td class="newsletter-team-tip-avatar-cell" width="44" valign="bottom" style="width:44px;padding-bottom:20px;vertical-align:bottom;">
+                    #{team_tip_avatar_html}
+                  </td>
+                  <td valign="top" style="padding:0 0 20px 12px;vertical-align:top;">
+                    <h2 class="newsletter-team-tip-title" style="margin:0 0 5px 8px;color:#102223;font-family:'Arial Narrow',Arial,sans-serif;font-size:12px;line-height:1.35;font-weight:400;">#{escape(issue.display_team_tip_title)} von #{escape(issue.team_tip_name)}</h2>
+                    #{team_tip_quote_html}
                   </td>
                 </tr>
               </table>
+              #{team_tip_event_html}
             </td>
           </tr>
         </table>
@@ -496,26 +475,8 @@ module Newsletter
 
     def items_html
       return genre_weekly_mix_items_html if issue.genre_weekly_mix?
-      return mixed_weekly_mix_items_html if issue.mixed_weekly_mix?
 
-      [
-        team_tip_html,
-        issue.newsletter_issue_items.map { |item| item_html(item) }.join("\n")
-      ].join("\n")
-    end
-
-    def mixed_weekly_mix_items_html
-      <<~HTML
-        #{team_tip_html}
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
-          <tr>
-            <td style="padding-top:18px;">
-              <h2 style="margin:0 0 8px;font-size:20px;line-height:1.1;font-weight:700;border-bottom:1px solid #111;padding-bottom:7px;">DEIN WOCHENMIX</h2>
-              #{issue.newsletter_issue_items.map { |item| item_html(item) }.join("\n")}
-            </td>
-          </tr>
-        </table>
-      HTML
+      issue.newsletter_issue_items.map { |item| item_html(item) }.join("\n")
     end
 
     def genre_weekly_mix_items_html
@@ -523,7 +484,6 @@ module Newsletter
       news_items = genre_weekly_mix_news_items
 
       [
-        team_tip_html,
         (genre_jump_nav_html(grouped_sections) if grouped_sections.any?),
         news_section_html(news_items),
         grouped_sections.map { |section| genre_section_html(section) }.join("\n")
@@ -537,7 +497,7 @@ module Newsletter
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
           <tr>
             <td style="padding-top:18px;">
-              <h2 style="margin:0 0 8px;font-size:20px;line-height:1.1;font-weight:700;border-bottom:1px solid #111;padding-bottom:7px;">News</h2>
+              <h2 style="margin:0 0 8px;font-size:20px;line-height:1.1;font-weight:700;padding-bottom:7px;">News</h2>
               #{items.map { |item| item_html(item) }.join("\n")}
             </td>
           </tr>
@@ -578,7 +538,7 @@ module Newsletter
           <tr>
             <td style="padding-top:18px;">
               #{email_anchor_html(anchor)}
-              <h2 class="newsletter-section-heading-title" style="margin:0 0 8px;font-size:20px;line-height:1.1;font-weight:700;border-bottom:1px solid #111;padding-bottom:7px;">#{escape(section[:group].label)}</h2>
+              <h2 class="newsletter-section-heading-title" style="margin:0 0 8px;font-size:20px;line-height:1.1;font-weight:700;padding-bottom:7px;">#{escape(section[:group].label)}</h2>
               #{genre_item_cards_html(section)}
               #{genre_back_to_nav_html}
             </td>
@@ -671,7 +631,7 @@ module Newsletter
       <<~HTML
         <!--[if !mso]><!-->
           <tr class="newsletter-mobile-item-row" style="display:none;mso-hide:all;max-height:0;overflow:hidden;">
-            <td colspan="#{GENRE_CARD_COLUMNS}" style="padding:0;border-bottom:1px solid #eceeee;">
+            <td colspan="#{GENRE_CARD_COLUMNS}" style="padding:0;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;">
                 #{mobile_event_headline_row_html(item)}
                 <tr>
@@ -905,26 +865,19 @@ module Newsletter
       return team_tip_initials_html if image_url.blank?
 
       <<~HTML
-        <img src="#{escape(image_url)}" width="70" height="70" alt="#{escape(issue.team_tip_name)}" style="display:block;width:70px;height:70px;border-radius:50%;object-fit:cover;border:0;">
+        <img src="#{escape(image_url)}" width="44" height="44" alt="#{escape(issue.team_tip_name)}" style="display:block;width:44px;height:44px;border-radius:50%;object-fit:cover;border:0;">
       HTML
     end
 
     def team_tip_initials_html
       <<~HTML
-        <div style="width:70px;height:70px;border-radius:50%;background:#111;color:#fff;font-size:18px;line-height:70px;text-align:center;font-weight:bold;">#{escape(issue.team_tip_initials)}</div>
+        <div style="width:44px;height:44px;border-radius:50%;background:#286660;color:#fff;font-size:16px;line-height:44px;text-align:center;font-weight:bold;">#{escape(issue.team_tip_initials)}</div>
       HTML
     end
 
     def team_tip_quote_html
       <<~HTML
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-          <tr>
-            <td width="26" valign="top" style="width:26px;vertical-align:top;color:#111;font-size:44px;line-height:36px;font-family:Georgia,serif;">&#8220;</td>
-            <td valign="top" style="vertical-align:top;">
-              <p class="newsletter-team-tip-text" style="margin:0;font-size:14px;line-height:1.42;color:#263334;">#{escape(issue.team_tip_text)}</p>
-            </td>
-          </tr>
-        </table>
+        <p class="newsletter-team-tip-text" style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;font-weight:400;color:#132c2d;">&#8222;#{escape(issue.team_tip_text)}&#8220;</p>
       HTML
     end
 
@@ -937,8 +890,9 @@ module Newsletter
       title = escape(event.artist_name.presence || event.title)
       image_url = event_image_url(event)
       image_cell = if image_url.present?
-        %(<td width="88" valign="top" style="width:88px;padding:16px 12px 0 0;vertical-align:top;"><a href="#{url}"><img src="#{escape(image_url)}" width="88" height="88" alt="#{title}" style="display:block;width:88px;height:88px;object-fit:cover;border-radius:8px;border:0;"></a></td>)
+        %(<td class="newsletter-team-tip-event-image-cell" width="#{IMAGE_WIDTH}" valign="top" style="width:#{IMAGE_WIDTH}px;padding:0 14px 0 0;vertical-align:top;"><a href="#{url}"><img class="newsletter-team-tip-event-image" src="#{escape(image_url)}" width="#{IMAGE_WIDTH}" height="#{IMAGE_WIDTH}" alt="#{title}" style="display:block;width:#{IMAGE_WIDTH}px;height:#{IMAGE_WIDTH}px;object-fit:cover;border-radius:8px;border:0;"></a></td>)
       end
+
       teaser_html = if item.display_teaser.present? && item.display_teaser != item.display_headline
         %(<p style="margin:0 0 5px;font-size:14px;line-height:1.25;color:#263334;">#{escape(item.display_teaser)}</p>)
       end
@@ -947,9 +901,9 @@ module Newsletter
         <table class="newsletter-team-tip-event" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
           <tr>
             #{image_cell}
-            <td class="newsletter-team-tip-event-details" valign="top" style="padding-top:16px;vertical-align:top;">
-              <p style="margin:0 0 4px;font-size:11px;color:#667071;">#{item_label_html(item, show_genre: true)}</p>
-              <h3 style="margin:0 0 3px;font-size:18px;line-height:1.15;font-weight:600;"><a href="#{url}" style="color:#102223;text-decoration:none;">#{title}</a></h3>
+            <td class="newsletter-team-tip-event-details" valign="top" style="vertical-align:top;">
+              <h3 class="newsletter-team-tip-event-title" style="margin:0 0 6px;font-size:20px;line-height:1.25;font-weight:700;"><a href="#{url}" style="color:#102223;text-decoration:none;">#{title}</a></h3>
+              <p style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#516765;">#{item_label_html(item, show_genre: true)}</p>
               #{teaser_html}
               #{event_link_html(url: event_url(event.slug, **route_url_options), label: "Zum Event")}
             </td>
@@ -961,7 +915,7 @@ module Newsletter
     def team_tip_text
       return unless issue.team_tip?
 
-      parts = [ issue.display_team_tip_title, issue.team_tip_text ]
+      parts = [ "#{issue.display_team_tip_title} von #{issue.team_tip_name}", issue.team_tip_text ]
       if issue.team_tip_event.present?
         event = issue.team_tip_event
         parts << event_label(event)
@@ -1019,7 +973,7 @@ module Newsletter
             <td height="32" style="height:32px;font-size:0;line-height:0;mso-line-height-rule:exactly;">&nbsp;</td>
           </tr>
           <tr>
-            <td style="padding:28px 0 0;border-top:1px solid #cfd3d1;color:#596364;text-align:center;">
+            <td style="padding:28px 0 0;color:#596364;text-align:center;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border-collapse:collapse;">
                 <tr>
                   <td align="center" style="padding:0 22px 20px;">
@@ -1046,7 +1000,7 @@ module Newsletter
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="padding:20px 0;border-top:1px solid #cfd3d1;border-bottom:1px solid #cfd3d1;">
+                  <td align="center" style="padding:20px 0;">
                     #{footer_social_icons_html}
                   </td>
                 </tr>

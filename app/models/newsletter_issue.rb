@@ -43,11 +43,11 @@ class NewsletterIssue < ApplicationRecord
   end
 
   def team_tip?
-    team_tip_name.present? && team_tip_text.present?
+    team_tip_enabled? && team_tip_name.present? && team_tip_text.present?
   end
 
   def display_team_tip_title
-    team_tip_title.presence || "#{team_tip_name.presence || 'Sarah'}s Wochentipp"
+    team_tip_title.presence || "Empfehlung"
   end
 
   def team_tip_initials

@@ -54,12 +54,7 @@ module Newsletter
     end
 
     def default_team_tip_text
-      <<~TEXT.squish
-        Mein ganz persönlicher Tipp für euch: Lorem ipsum dolor sit amet,
-        consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt
-        ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos
-        et accusam et justo duo dolores et ea rebum.
-      TEXT
+      "Mein ganz persönlicher Tipp für euch:"
     end
 
     def add_genre_events(issue)

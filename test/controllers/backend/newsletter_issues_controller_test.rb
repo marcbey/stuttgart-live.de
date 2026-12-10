@@ -74,7 +74,7 @@ class Backend::NewsletterIssuesControllerTest < ActionDispatch::IntegrationTest
     issue = create_issue(team_tip_name: "Sarah", team_tip_text: "Mein Tipp.")
 
     get backend_newsletter_url(issue)
-    assert_select "input[name='newsletter_issue[team_tip_title]'][value='Sarahs Wochentipp']"
+    assert_select "input[name='newsletter_issue[team_tip_title]'][value='Empfehlung']"
 
     patch backend_newsletter_url(issue), params: {
       newsletter_issue: { team_tip_title: "  Unser Konzerttipp  " }
@@ -93,7 +93,36 @@ class Backend::NewsletterIssuesControllerTest < ActionDispatch::IntegrationTest
     }
     assert_redirected_to backend_newsletter_url(issue)
     assert_nil issue.reload.team_tip_title
-    assert_equal "Sarahs Wochentipp", issue.display_team_tip_title
+    assert_equal "Empfehlung", issue.display_team_tip_title
+  end
+
+  test "editor can hide and restore the personal tip without losing its contents" do
+    sign_in_as(@editor)
+    issue = create_issue(team_tip_name: "Kathi", team_tip_text: "Mein Tipp.", team_tip_event: events(:published_one))
+
+    get backend_newsletter_url(issue)
+    assert_select "input[type='checkbox'][name='newsletter_issue[team_tip_enabled]'][checked]"
+
+    patch backend_newsletter_url(issue), params: { newsletter_issue: { team_tip_enabled: "0" } }
+    assert_redirected_to backend_newsletter_url(issue)
+    assert_not issue.reload.team_tip?
+    assert_equal "Mein Tipp.", issue.team_tip_text
+    assert_equal "Kathi", issue.team_tip_name
+    assert_equal events(:published_one), issue.team_tip_event
+    get backend_newsletter_url(issue)
+    assert_select "input[type='checkbox'][name='newsletter_issue[team_tip_enabled]'][checked]", count: 0
+
+    patch backend_newsletter_url(issue), params: { newsletter_issue: { team_tip_enabled: "1" } }
+    assert_redirected_to backend_newsletter_url(issue)
+    assert issue.reload.team_tip?
+  end
+
+  test "new newsletter form enables the personal tip by default" do
+    sign_in_as(@editor)
+
+    get new_backend_newsletter_url
+
+    assert_select "input[type='checkbox'][name='newsletter_issue[team_tip_enabled]'][checked]"
   end
 
   test "personal tip form only offers current team profiles and hides manual profile fields" do
@@ -105,7 +134,7 @@ class Backend::NewsletterIssuesControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='newsletter_issue[team_tip_profile_key]']" do
       assert_select "option[value='paul-woog']", count: 0
       assert_select "option[value='johanna-backmund']", count: 0
-      assert_select "option[value='katharina-schopper'][data-tip-title='Kathis Wochentipp']", text: "Kathi"
+      assert_select "option[value='katharina-schopper'][data-tip-title='Empfehlung']", text: "Kathi"
     end
     %w[team_tip_name team_tip_role team_tip_image_url].each do |field|
       assert_select "input[name='newsletter_issue[#{field}]']", count: 0
@@ -127,10 +156,10 @@ class Backend::NewsletterIssuesControllerTest < ActionDispatch::IntegrationTest
     issue.reload
     assert_equal "Kathi", issue.team_tip_name
     assert_equal "Grafik/Layout", issue.team_tip_role
-    assert_equal "Kathis Wochentipp", issue.display_team_tip_title
+    assert_equal "Empfehlung", issue.display_team_tip_title
     assert_nil issue.team_tip_image_url
     rendered = Newsletter::Renderer.call(issue)
-    assert_includes rendered.text, "Kathis Wochentipp"
+    assert_includes rendered.text, "Empfehlung"
     assert_includes rendered.html, "newsletter/team/kathi"
 
     patch backend_newsletter_url(issue), params: { newsletter_issue: { team_tip_profile_key: "" } }
