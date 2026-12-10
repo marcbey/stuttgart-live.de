@@ -1058,6 +1058,8 @@ Pull Requests und `main` durchlaufen die vollständigen Prüfungen mit
 `mise exec -- bin/ci`. Meldet ein Abhängigkeitsaudit eine verwundbare Bibliothek,
 aktualisiere sie gezielt, übernimm das zugehörige Lockfile und führe die vollständige
 CI erneut aus.
+Vor einem lokalen Release-Check aktualisiert `mise exec -- bundle exec bundler-audit check --update`
+die Sicherheitsdatenbank, damit neue Meldungen auch lokal berücksichtigt werden.
 
 Bei einem Push auf `main` baut ein zweiter Job parallel
 das Image mit dem SHA-Tag dieses Commits und hält dessen Digest im Artefakt
