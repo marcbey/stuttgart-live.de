@@ -1,0 +1,8 @@
+---
+# pg_lsclusters --no-header --start-conf meldet Version, Name, Port und Status,Startmodus.
+postgres_cluster_rows: "{{ postgres_clusters.stdout_lines | default([]) }}"
+postgres_cluster_layout_valid: >-
+  {{ postgres_cluster_rows | length == 0 or
+     (postgres_cluster_rows | select('match', '^[^ ]+ +[^ ]+ +5432 +') | list | length == 1 and
+      postgres_cluster_rows | select('match', '^19 +main +5432 +online,auto +') | list | length == 1 and
+      postgres_cluster_rows | reject('match', '^[^ ]+ +[^ ]+ +[0-9]+ +down,(manual|disabled) +') | list | length == 1) }}

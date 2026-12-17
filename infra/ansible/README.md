@@ -101,11 +101,62 @@ Das Wrapper-Skript liest `DB_PASSWORD` direkt aus `.env` und ruft `app_host.yml`
 mit dem gehärteten `admin`-Benutzer und dem Standard-Schlüssel
 `~/.ssh/stgt-live-hetzner-admin` auf.
 
+## PostgreSQL 19 auf Ubuntu 24.04
+
+Auf einem neuen Host installiert die Rolle `postgres` Server und Client aus
+dem [signierten PGDG-Archiv](https://www.postgresql.org/download/linux/ubuntu/).
+APT lässt daraus nur die benötigten Pakete zu. Der Schlüssel ist an diese
+Quelle gebunden. Bei einem Schlüsselwechsel zuerst den veröffentlichten
+Fingerabdruck prüfen und dann die SHA-256-Prüfsumme in der Rolle aktualisieren.
+Die Ubuntu-Metapakete `postgresql` und `postgresql-contrib` würden Version 16
+auswählen. Die Erweiterungen liefert bereits `postgresql-19`.
+
+Bei einem bestehenden Cluster auf einer älteren Hauptversion bricht die Rolle
+vor der Paketinstallation ab. Nur `19/main` darf aktiv sein und automatisch
+starten. Weitere Cluster müssen gestoppt sein und einen anderen Port haben.
+Die erlaubten Zustände prüft aus dem Repository-Stamm
+`ansible-playbook -i localhost, test/ops/postgres_clusters.yml`.
+
+Ein Versionswechsel ist eine separate Wartung
+für beide Projekte und beide Umgebungen. Die folgenden Schritte ergänzen das
+[Betriebsrunbook](../../docs/operations/domainumzug-und-staging.md).
+
+1. Mit `pg_lsclusters` und `df -h` Bestand und freien Platz prüfen. Konfiguration
+   und vollständiges Cluster-Backup sichern. Das Backup mit `pg_verifybackup`
+   prüfen und die Migration auf einer isolierten Kopie ohne TCP erproben.
+2. Unter der gemeinsamen Deploy-Sperre die Paketquelle wie in der Rolle einrichten.
+   Vor der Installation den automatischen leeren Cluster über
+   `create_main_cluster = false` in einer temporären Datei unter
+   `/etc/postgresql-common/createcluster.d/` unterbinden. Nach der Installation
+   diese Datei entfernen. Mit `pg_lsclusters` die Ausgangslage bestätigen.
+3. Laufende Jobs abschließen lassen, Web- und Job-Container anhalten und die
+   verbleibenden DB-Verbindungen prüfen. Den ruhenden Stand sichern. Mit
+   `pg_upgradecluster -v 19 --method=upgrade 16 main` im Kopiermodus wechseln.
+   Keine Hardlinks verwenden. Den alten Cluster gestoppt und auf manuellem
+   Start belassen. Port 5432, HBA-Regeln, Rollen, Tabellen, Erweiterungen und
+   Russ-Leserechte vor dem ersten Schreibzugriff vergleichen.
+4. Bei einem Fehler vor der Freigabe den neuen Cluster stoppen, in dessen
+   `start.conf` auf `manual` setzen und auf einen freien Alternativport legen.
+   Erst danach für den alten Cluster Port 5432 und `auto` wiederherstellen,
+   `systemctl daemon-reload` ausführen und ihn starten. Mit `pg_lsclusters`
+   die eindeutige Portzuordnung und den einzigen aktiven Cluster prüfen.
+   Nach ersten Schreibzugriffen auf 19 weitere Zugriffe sperren und den
+   aktuellen Stand sichern und reparieren.
+   Ein einfacher Rückwechsel würde neue Daten verlieren.
+5. Die beiden Offsite-Dienste, Dump-Skripte, isolierten Restore-Tests und
+   `needrestart` auf den aktiven Cluster ausrichten. Container wieder starten,
+   viermal `/up`, Jobs, Staging-Trennung, Backups und Restore prüfen. Erst dann
+   die eigene Sperre freigeben. Statistiken nach den Hinweisen von `pg_upgrade`
+   aktualisieren. Den Altbestand bis zur gesonderten Freigabe aufbewahren.
+
+Mit `apt-cache policy postgresql-19` regelmäßig verfügbare Updates prüfen.
+Bei Paketupdates mögliche Neustarts im gemeinsamen Wartungsfenster einplanen.
+
 ## PostgreSQL-Neustarts nach Paketupdates
 
 Ubuntu führt nach automatischen Bibliotheksupdates über `needrestart` auch
 Dienstneustarts aus. Die Base-Rolle stellt deshalb ausschließlich den Neustart
-von `postgresql@16-main.service` zurück. Sicherheitsupdates und die übrigen
+von `postgresql@19-main.service` zurück. Sicherheitsupdates und die übrigen
 Neustartregeln bleiben aktiv; ausstehende PostgreSQL-Neustarts werden weiterhin
 gemeldet. Die gezielte Konfiguration lässt sich aus der Repository-Wurzel prüfen:
 

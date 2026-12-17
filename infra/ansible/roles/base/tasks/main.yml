@@ -31,7 +31,7 @@
     group: root
     mode: "0644"
     content: |
-      $nrconf{override_rc}->{qr(^postgresql\@16-main\.service$)} = 0;
+      $nrconf{override_rc}->{qr(^postgresql\@19-main\.service$)} = 0;
     validate: /usr/bin/perl -c %s
   tags: needrestart
 

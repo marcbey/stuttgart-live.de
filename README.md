@@ -11,7 +11,7 @@ Das Repository enthält die komplette Anwendung: öffentliche Website, redaktion
 - Puma 8.1.4 und msgpack 1.8.7 enthalten die für diesen Stand erforderlichen Sicherheitskorrekturen. Alle Gem-Versionen stehen in `Gemfile.lock`.
 - `websocket-driver` 0.9.2 sowie `ws` 7.5.14/8.23.1 schließen die gemeldeten WebSocket-Sicherheitslücken; die `ws`-Pakete gehören zu den Lighthouse-Prüfwerkzeugen.
 - DOMPurify 3.5.1 enthält die Sicherheitskorrekturen für die HTML-Bereinigung im Editor; Yarn- und Bun-Lockfile halten dieselben geprüften Paketversionen fest.
-- PostgreSQL
+- PostgreSQL 19
 - Hotwire mit Turbo und Stimulus
 - Tailwind CSS 4 und esbuild
 - Active Storage und Action Text
@@ -462,7 +462,7 @@ Wichtig für die Interpretation:
 ### Voraussetzungen
 
 - Ruby 4.0.10 in der Projektversion
-- PostgreSQL
+- PostgreSQL 19
 - Node.js und npm
 - ein lokales Bildverarbeitungs-Backend für Active Storage, bevorzugt `libvips`, alternativ ImageMagick
 - Poppler mit `pdftoppm` für die PDF-Vorschauen in den Integrationstests (`brew install poppler` unter macOS, `sudo apt-get install poppler-utils` unter Ubuntu)
@@ -475,6 +475,14 @@ Wenn beim Laden von Bildvarianten Fehler wie `executable not found: "convert"` a
 Highlight-Videos werden beim Speichern mit FFmpeg als weboptimiertes MP4 neu geschrieben. Die resultierende Größe hängt stark von Länge und Motiv ab; ein 80-MB-Upload landet typischerweise deutlich darunter, bleibt aber bei sehr bewegtem Material größer als ein ruhiges Teaser-Video.
 
 ### Schnellstart
+
+Auf einem neuen Mac installieren und starten `brew install postgresql@19`
+und `brew services start postgresql@19` den Datenbankserver. Bei einem
+bestehenden Cluster zuerst alle Datenbanken sichern und mit `pg_upgrade`
+oder Dump und Restore übernehmen. Stuttgart und Russ verwenden standardmäßig
+denselben lokalen Server auf Port 5432. Prüfe mit
+`psql -d postgres -c 'SHOW server_version'` die Serverversion und mit
+`pg_dump --version` den Backup-Client. Beide sollten Version 19 melden.
 
 ```bash
 mise exec -- bin/setup
@@ -1223,7 +1231,7 @@ Für die Kompatibilitätsprobe wird nur das Schema des produktiven Peers mit des
 bestehender Datenbankrolle schreibgeschützt gelesen; Produktionszeilen und
 Produktionsschlüssel werden nicht exportiert. Die Daten stammen aus Staging und
 werden beim Export erneut maskiert. Eine kurzlebige Docker-Umgebung ohne externes
-Netzwerk lädt die passenden Schemata und Daten in PostgreSQL 16 und prüft beide
+Netzwerk lädt die passenden Schemata und Daten in PostgreSQL 19 und prüft beide
 konkreten Images einschließlich gemeinsamer Anmeldung. Alle drei Images werden
 in einem gemeinsamen Archiv übertragen, sodass gemeinsame Dateischichten nur
 einmal übertragen werden. Jede Image-Identität wird anschließend einzeln geprüft.
@@ -1331,7 +1339,9 @@ sudo journalctl -u docker -n 200 --no-pager
 
 ### Datenbank und Uploads
 
-PostgreSQL läuft direkt auf dem Host, nicht in einem separaten Container. Die App nutzt diese Datenbanken:
+PostgreSQL 19 läuft direkt auf dem gemeinsamen Host für Produktion und Staging.
+Der [Betriebsablauf für PostgreSQL](infra/ansible/README.md#postgresql-19-auf-ubuntu-2404)
+beschreibt die Paketquelle und den Wechsel der Hauptversion. Die App nutzt in Produktion folgende Datenbanken:
 
 - `stuttgart_live_de_production`
 - `stuttgart_live_de_production_cache`
@@ -1339,7 +1349,7 @@ PostgreSQL läuft direkt auf dem Host, nicht in einem separaten Container. Die A
 - `stuttgart_live_de_production_cable`
 
 Automatische Bibliotheksupdates dürfen PostgreSQL nicht ungeplant neu starten:
-Die Ansible-Base-Rolle stellt deshalb den Neustart von `postgresql@16-main.service`
+Die Ansible-Base-Rolle stellt deshalb den Neustart von `postgresql@19-main.service`
 durch `needrestart` gezielt zurück. Updates werden weiterhin installiert; ein
 ausstehender PostgreSQL-Neustart muss anschließend in einem abgestimmten
 Wartungsfenster für alle Apps auf dem Host nachgeholt werden. Anwendung und
@@ -1770,7 +1780,7 @@ für die geschützte Diagnose; anschließend manuell entfernen. Das ersetzt kein
 Produktionssicherung und deren Wiederherstellungsprobe.
 
 Die Sanitizer-Tests laden vollständige Schemata mit echten Fremdschlüsseln in
-isolierte PostgreSQL-16.15-Container. Deshalb benötigt auch `bin/ci` eine laufende
+isolierte PostgreSQL-19.0-Container. Deshalb benötigt auch `bin/ci` eine laufende
 Docker-Engine; es gibt für diese Prüfungen keinen stillen Skip.
 
 
