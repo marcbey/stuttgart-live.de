@@ -5,7 +5,9 @@ module Newsletter
     queue_as :default
 
     retry_on MailjetClient::DailySendingLimitExceeded, wait: 1.day, attempts: 3, jitter: 0.1
-    discard_on ActiveJob::DeserializationError
+    rescue_from ActiveJob::DeserializationError do |error|
+      raise error unless error.cause.is_a?(ActiveRecord::RecordNotFound)
+    end
 
     before_enqueue { @signup_digest ||= signup_digest_for(arguments.first) }
 

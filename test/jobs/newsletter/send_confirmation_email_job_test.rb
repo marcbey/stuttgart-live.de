@@ -27,6 +27,24 @@ class Newsletter::SendConfirmationEmailJobTest < ActiveJob::TestCase
     assert_not subscriber.reload.confirmed?
   end
 
+  test "skips a confirmation if the subscriber has been deleted" do
+    sign_up.destroy!
+
+    with_mailjet([]) { perform_enqueued_jobs }
+    assert_no_enqueued_jobs
+  end
+
+  test "surfaces a database failure while loading the subscriber" do
+    original_find = NewsletterSubscriber.method(:find)
+    sign_up
+    NewsletterSubscriber.define_singleton_method(:find) { |_id| raise ActiveRecord::ConnectionNotEstablished }
+
+    error = assert_raises(ActiveJob::DeserializationError) { perform_enqueued_jobs }
+    assert_kind_of ActiveRecord::ConnectionNotEstablished, error.cause
+  ensure
+    NewsletterSubscriber.define_singleton_method(:find, original_find)
+  end
+
   test "does not send a queued confirmation for an older signup" do
     responses = [ accepted_delivery ]
 
@@ -97,7 +115,7 @@ class Newsletter::SendConfirmationEmailJobTest < ActiveJob::TestCase
 
   test "does not retry a per-second mailjet rate limit on the daily schedule" do
     sign_up
-    responses = [ mailjet_response(429, "ErrorMessage" => "Too many requests") ]
+    responses = [ mailjet_response(status: 429, body: { "ErrorMessage" => "Too many requests" }) ]
 
     with_mailjet(responses) do
       assert_raises(Newsletter::MailjetClient::Error) { perform_enqueued_jobs }
@@ -116,27 +134,33 @@ class Newsletter::SendConfirmationEmailJobTest < ActiveJob::TestCase
   end
 
   def accepted_delivery
-    mailjet_response(200, "Messages" => [ { "Status" => "success" } ])
+    mailjet_response(status: 200, body: { "Messages" => [ { "Status" => "success" } ] })
   end
 
   def daily_quota_rejection
-    mailjet_response(429, "ErrorMessage" => "Daily sending limit was exceeded")
+    mailjet_response(status: 429, body: { "ErrorMessage" => "Daily sending limit was exceeded" })
   end
 
-  def mailjet_response(status, body)
+  def mailjet_response(status:, body:)
     [ status, { "Content-Type" => "application/json" }, body.to_json ]
   end
 
-  def with_mailjet(responses)
+  def with_mailjet(responses, &block)
     stubs = Faraday::Adapter::Test::Stubs.new do |stub|
-      stub.get("/v3/REST/sender") { mailjet_response(200, "Data" => []) }
+      stub.get("/v3/REST/sender") { mailjet_response(status: 200, body: { "Data" => [] }) }
       stub.post("/v3.1/send") { responses.shift || flunk("Unexpected confirmation email") }
     end
     original_client = Newsletter::MailjetClient.method(:new)
-    original_connection = Mailjet::Connection.method(:new)
     Newsletter::MailjetClient.define_singleton_method(:new) do
       original_client.call(api_key: "test-key", secret_key: "test-secret")
     end
+    with_mailjet_http(stubs, &block)
+  ensure
+    Newsletter::MailjetClient.define_singleton_method(:new, original_client)
+  end
+
+  def with_mailjet_http(stubs)
+    original_connection = Mailjet::Connection.method(:new)
     Mailjet::Connection.define_singleton_method(:new) do |*arguments|
       connection = original_connection.call(*arguments)
       connection.adapter = Faraday.new(connection.uri) do |http|
@@ -147,7 +171,6 @@ class Newsletter::SendConfirmationEmailJobTest < ActiveJob::TestCase
     end
     yield
   ensure
-    Newsletter::MailjetClient.define_singleton_method(:new, original_client)
     Mailjet::Connection.define_singleton_method(:new, original_connection)
   end
 end
