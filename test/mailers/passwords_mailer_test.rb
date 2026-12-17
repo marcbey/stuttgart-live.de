@@ -6,6 +6,8 @@ class PasswordsMailerTest < ActionMailer::TestCase
     mail = PasswordsMailer.magic_link(user)
 
     assert_equal [ user.email_address ], mail.to
+    assert_equal "0", mail["X-Mailjet-TrackOpen"]&.value
+    assert_equal "0", mail["X-Mailjet-TrackClick"]&.value
     assert_equal "Dein Magic-Link für STUTTGART LIVE", mail.subject
     assert_match %r{http://example\.com/passwords/}, mail.text_part.body.to_s
     assert_match %r{http://example\.com/passwords/}, mail.html_part.body.to_s

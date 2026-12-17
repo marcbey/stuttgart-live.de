@@ -7,14 +7,6 @@ Rails.application.configure do
   # The Docker image build excludes deploy config files. Kamal still injects
   # APP_HOST at runtime from the shared Hetzner deploy config.
   app_host = ENV["APP_HOST"].presence || HetznerDeployConfig.app_host_if_present(destination: (config.x.deployment_environment == "staging" ? "staging" : "hetzner"))
-  smtp_address = AppConfig.smtp_address
-  smtp_port = AppConfig.smtp_port
-  smtp_user_name = AppConfig.smtp_user_name
-  smtp_password = AppConfig.smtp_password
-  smtp_domain = AppConfig.smtp_domain || app_host
-  smtp_authentication = AppConfig.smtp_authentication
-  smtp_enable_starttls_auto = AppConfig.smtp_enable_starttls_auto
-  mailer_from = AppConfig.mailer_from
 
   config.hosts = ENV.fetch("APP_ALLOWED_HOSTS", app_host.to_s).split(",").map(&:strip).reject(&:empty?)
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
@@ -70,27 +62,24 @@ Rails.application.configure do
   config.solid_queue.connects_to = { database: { writing: :queue } }
 
   config.action_mailer.raise_delivery_errors = true
-  config.x.mailer_from = mailer_from if mailer_from.present?
-
-  # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: app_host, protocol: "https" }.compact
-  if smtp_address.present?
-    config.action_mailer.delivery_method = :smtp
-    config.action_mailer.smtp_settings = {
-      address: smtp_address,
-      port: smtp_port&.to_i,
-      domain: smtp_domain,
-      user_name: smtp_user_name,
-      password: smtp_password,
-      authentication: smtp_authentication&.to_sym,
-      enable_starttls_auto: ActiveModel::Type::Boolean.new.cast(smtp_enable_starttls_auto)
-    }.compact
-  end
+  config.action_mailer.delivery_method = :smtp
 
-  if config.x.deployment_environment == "staging"
-    config.action_mailer.delivery_method = :smtp
+  case config.x.deployment_environment
+  when "production"
+    config.x.mailer_from = "STUTTGART LIVE <no-reply@stuttgart-live.de>"
+    config.action_mailer.smtp_settings = {
+      address: "in-v3.mailjet.com",
+      port: 587,
+      domain: "stuttgart-live.de",
+      user_name: AppConfig.mailjet_api_key,
+      password: AppConfig.mailjet_secret_key,
+      authentication: :plain,
+      enable_starttls: true
+    }
+  when "staging"
+    config.x.mailer_from = AppConfig.mailer_from || config.x.mailer_from
     config.action_mailer.smtp_settings = DeploymentEnvironment.staging_smtp_settings
-    config.action_mailer.raise_delivery_errors = true
   end
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
