@@ -4,7 +4,7 @@ module Backend::ImportSourcesHelper
     merge_groups: "Nur für Merge-Läufe: Anzahl der providerübergreifenden Gruppen nach Dublettenzusammenführung über Artist und Startzeit.",
     filtered: "Nur für Provider-Läufe: Anzahl der Datensätze, die die Orts- und Importfilter passiert haben. LLM-Enrichment: Anzahl bereits übersprungener Events mit vorhandenem Enrichment.",
     inserts: "Provider-Importer: entspricht den geschriebenen Rohimporten dieses Laufs. Merge: Anzahl der neu angelegten Events. LLM-Enrichment: Anzahl gespeicherter bzw. aktualisierter Enrichments.",
-    updates: "Nur für Merge-Läufe: Anzahl bestehender Events, die in diesem Lauf aktualisiert wurden. Überschrieben werden dabei start_at, doors_at, venue, badge_text, min_price, max_price, primary_source, source_fingerprint und source_snapshot.",
+    updates: "Nur für Merge-Läufe: Anzahl bestehender Events, die in diesem Lauf aktualisiert wurden. Überschrieben werden dabei start_at, doors_at, venue, min_price, max_price, primary_source, source_fingerprint und source_snapshot. Die Banderole bleibt unverändert.",
     similarity_duplicates: "Nur für Merge-Läufe: Teilmenge der Updates, bei denen das Ähnlichkeits-Matching ein Import-Record einem bestehenden Event zugeordnet hat.",
     collapsed_records: "Nur für Merge-Läufe: Differenz aus Raw Imports und Merge Groups. Zeigt, wie viele aktuelle Rohimporte vor dem finalen Event-Upsert zu gemeinsamen Merge-Gruppen zusammengefasst wurden. LLM-Enrichment: Anzahl der abgeschlossenen OpenAI-Calls."
   }.freeze

@@ -62,13 +62,21 @@ class Newsletter::RendererTest < ActiveSupport::TestCase
     assert_includes rendered.text, "Erste Zeile\nZweite Zeile mit **fett** und <Tag>"
   end
 
-  test "renders intro heart markers in turquoise" do
+  test "renders intro heart markers as an absolute square favicon image" do
     issue = newsletter_issue_with_items
-    issue.update!(intro: "Persönlich für dich ♥")
+    issue.update!(intro: "Persönlich für dich ♥ 🩵 💜 💚")
 
     rendered = Newsletter::Renderer.call(issue)
 
-    assert_includes rendered.html, 'Persönlich für dich <span style="color:#28c7c2;font-size:1.5em;line-height:0;">&#9829;</span>'
+    document = Nokogiri::HTML(rendered.html)
+    hearts = document.css('img[src$="/icon.png"]')
+    assert_equal 4, hearts.length
+    assert hearts.all? { |image| image["alt"] == "♥" }
+    heart = hearts.first
+    assert heart, "Expected the intro heart to use an image"
+    assert_match %r{\Ahttps?://[^/]+/icon\.png\z}, heart["src"]
+    assert_equal "20", heart["width"]
+    assert_equal heart["width"], heart["height"]
     assert_includes rendered.text, "Persönlich für dich ♥"
   end
 
@@ -226,10 +234,10 @@ class Newsletter::RendererTest < ActiveSupport::TestCase
 
     rendered = Newsletter::Renderer.call(issue)
 
-    assert_includes rendered.html, "DEIN WOCHENMIX"
+    assert_not_includes rendered.html, ">DEIN WOCHENMIX</h2>"
     assert_includes rendered.html, "newsletter-item-genre"
     assert_includes rendered.html, "background:#d9f5f2"
-    assert_match(/newsletter-item-genre[^>]*>Pop<\/span>\s*<span class="newsletter-item-date"/, rendered.html)
+    assert_match(/newsletter-item-genre[^>]*>Pop<\/span><br>\s*<span class="newsletter-item-date"/, rendered.html)
     assert_not_includes rendered.html, "Pop ·"
     assert_equal 1, rendered.html.scan('class="newsletter-mobile-item-row"').length
     assert_includes rendered.html, 'class="newsletter-item-desktop-row newsletter-mixed-item-desktop-row"'
@@ -279,26 +287,27 @@ class Newsletter::RendererTest < ActiveSupport::TestCase
     rendered = Newsletter::Renderer.call(issue)
 
     assert_operator rendered.html.index("DEIN WOCHENMIX"), :<, rendered.html.index("Intro unter dem Kopfbereich.")
-    assert_operator rendered.html.index("Intro unter dem Kopfbereich."), :<, rendered.html.index("Sarahs Wochentipp")
-    assert_operator rendered.html.index("Sarahs Wochentipp"), :<, rendered.html.index("Für was interessierst du dich? Spring hinein ins Vergnügen :-)")
+    assert_operator rendered.html.index("Intro unter dem Kopfbereich."), :<, rendered.html.index("Empfehlung")
+    assert_operator rendered.html.index("Empfehlung"), :<, rendered.html.index("Für was interessierst du dich? Spring hinein ins Vergnügen :-)")
     assert_operator rendered.html.index("Für was interessierst du dich? Spring hinein ins Vergnügen :-)"), :<, rendered.html.index('id="genre-pop-indie-singer-songwriter"')
     assert_not_includes rendered.html, "Sarahs heißer Tipp"
     assert_not_includes rendered.html, ">Wochentipp</p>"
     assert_includes rendered.html, "newsletter/team/sarah"
-    assert_includes rendered.html, 'class="newsletter-team-tip-mobile-avatar-wrap" style="padding-bottom:12px;text-align:left;"'
-    assert_includes rendered.html, "border-radius:14px"
-    assert_includes rendered.html, "background:#f0faf9"
+    assert_includes rendered.html, 'class="newsletter-team-tip-header"'
+    assert_includes rendered.html, "von Sarah"
+    assert_includes rendered.html, "&#8222;"
     assert_includes rendered.html, "&#8220;"
-    assert_not_includes rendered.html, "&#8221;"
     assert_includes rendered.html, "Sarah empfiehlt diese Woche"
-    assert_includes rendered.html, ">Zum Event</a>"
-    assert_includes rendered.html, "border:1px solid #111;color:#102223"
+    assert_includes rendered.html, ">→ Zum Event</a>"
+    assert_includes rendered.html, "border:0;background:transparent;color:#326765"
     assert_includes rendered.html, "/events/#{event.slug}"
     assert_includes rendered.text, "Zum Event: https://example.com/events/#{event.slug}"
   end
 
-  test "personal tip links its event image and artist title in every layout" do
+  test "personal tip shows linked image and complete event details in every layout" do
     event = events(:published_one)
+    event.genres = [ genres(:pop) ]
+    event.assign_attributes(title: "Live Tour 2026", start_at: Time.zone.local(2026, 11, 27, 20))
     event.import_event_images.destroy_all
     event.import_event_images.create!(
       source: "easyticket", image_type: "image_url",
@@ -311,16 +320,24 @@ class Newsletter::RendererTest < ActiveSupport::TestCase
       )
       rendered = Newsletter::Renderer.call(issue)
       document = Nokogiri::HTML(rendered.html)
-      %w[desktop mobile].each do |surface|
-        tip = document.at_css(".newsletter-team-tip-#{surface}-row")
+      document.css(".newsletter-team-tip").each do |tip|
         card = tip.at_css(".newsletter-team-tip-event")
-        assert card, "The tip should show the linked event on #{surface}"
+        assert card, "The tip should show the linked event"
         assert_equal event.artist_name, card.at_css("h3").text
         assert_equal "https://img.example.test/tip-event.jpg", card.at_css("img")["src"]
         assert_equal event.artist_name, card.at_css("img")["alt"]
         assert card.css("a").all? { |link| link["href"].end_with?("/events/#{event.slug}") }
         assert_includes card.text, "Zum Event"
+        details = card.at_css(".newsletter-team-tip-event-details")
+        assert details, "Event information should be beside the tip image"
+        assert_equal "Pop", details.at_css(".newsletter-item-genre")&.text
+        assert_includes details.text, "27.11.2026 20:00 Uhr"
+        assert_includes details.text, event.venue
+        assert_includes details.text, "Live Tour 2026"
+        assert_equal event.artist_name, details.at_css("h3 a")&.text
+        assert_operator card.to_html.index("<img"), :<, card.to_html.index("<h3")
       end
+      assert_equal 1, document.css(".newsletter-team-tip-event").size
       assert_includes rendered.text, event.artist_name
     end
   end
@@ -339,6 +356,22 @@ class Newsletter::RendererTest < ActiveSupport::TestCase
     assert_empty card.css("img")
   end
 
+  test "disabled personal tip is absent from both email formats in every layout" do
+    NewsletterIssue::LAYOUT_VARIANTS.each do |layout|
+      issue = NewsletterIssue.new(
+        title: "Newsletter", subject: "Highlights", layout_variant: layout,
+        team_tip_enabled: false, team_tip_name: "Kathi",
+        team_tip_text: "Mein persönlicher Tipp.", team_tip_event: events(:published_one)
+      )
+
+      rendered = Newsletter::Renderer.call(issue)
+
+      assert_empty Nokogiri::HTML(rendered.html).css(".newsletter-team-tip")
+      assert_not_includes rendered.text, "Mein persönlicher Tipp."
+      assert_not_includes rendered.text, "/events/#{events(:published_one).slug}"
+    end
+  end
+
   test "event and footer spacing survives clients that discard HTML5 containers" do
     issue = newsletter_issue_with_items
     issue.update!(layout_variant: "mixed_weekly_mix")
@@ -355,18 +388,18 @@ class Newsletter::RendererTest < ActiveSupport::TestCase
     assert_includes item_cells.first.text, "Published Artist"
     assert_includes item_cells.last.text, "Newsletter News"
     assert document.at_css('td[height="32"]'), "The footer gap must not depend on margins"
-    assert document.at_css('td[style*="padding:28px 0 0;border-top:1px solid #cfd3d1"]')
+    assert document.at_css('td[style*="padding:28px 0 0;"]')
   end
 
-  test "standard layout does not add another gap above the team tip" do
+  test "personal tip sits outside the padded event list" do
     issue = NewsletterIssue.new(
       title: "Newsletter", subject: "Highlights", layout_variant: "standard",
       intro: "Unsere Highlights", team_tip_name: "Sarah", team_tip_text: "Unser Tipp."
     )
     document = Nokogiri::HTML(Newsletter::Renderer.call(issue).html)
-    tip = document.at_css('td[bgcolor="#f0faf9"]')
+    tip = document.at_css("td.newsletter-team-tip")
 
-    assert_includes tip.ancestors("td").first["style"], "padding:0 0 24px"
+    assert_equal "padding:0;", tip.ancestors("td").first["style"]
   end
 
   test "weekly layouts keep tip background and section spacing on email safe table cells" do
@@ -378,14 +411,13 @@ class Newsletter::RendererTest < ActiveSupport::TestCase
       document = Nokogiri::HTML(Newsletter::Renderer.call(issue).html)
 
       assert_empty document.css("aside, section, header"), "Layout must survive email clients that discard HTML5 containers"
-      tip = document.at_css('td[bgcolor="#f0faf9"]')
+      tip = document.at_css("td.newsletter-team-tip")
       assert tip, "The tip needs a table-cell background in clients without CSS background support"
-      assert_includes tip.text, "Sarahs Wochentipp"
-      assert_includes tip["style"], "padding:18px"
+      assert_includes tip.text, "Empfehlung"
+      assert_equal "#edf8f8", tip["bgcolor"]
       assert_equal "td", document.at_css(".newsletter-weekly-header").name
-      assert_includes tip.ancestors("td").first["style"], "padding:0 0 24px"
-      assert document.at_css('td[height="20"]'), "The gap below the header must not depend on margins"
-      assert document.at_css('td[style="padding-top:18px;"]') if layout == "mixed_weekly_mix"
+      assert_equal "padding:0;", tip.ancestors("td").first["style"]
+      assert_includes tip.at_css(".newsletter-team-tip-header").text, "Unser Tipp für diese Woche."
     end
   end
 
@@ -406,7 +438,7 @@ class Newsletter::RendererTest < ActiveSupport::TestCase
 
     rendered = Newsletter::Renderer.call(issue)
 
-    assert_operator rendered.html.index("Sarahs Wochentipp"), :<, rendered.html.index("Für was interessierst du dich? Spring hinein ins Vergnügen :-)")
+    assert_operator rendered.html.index("Empfehlung"), :<, rendered.html.index("Für was interessierst du dich? Spring hinein ins Vergnügen :-)")
     assert_operator rendered.html.index("Für was interessierst du dich? Spring hinein ins Vergnügen :-)"), :<, rendered.html.index(">News</h2>")
     assert_operator rendered.html.index(">News</h2>"), :<, rendered.html.index('id="genre-pop-indie-singer-songwriter"')
     document = Nokogiri::HTML(rendered.html)
@@ -449,7 +481,7 @@ class Newsletter::RendererTest < ActiveSupport::TestCase
     assert_includes rendered.html, "width: 100% !important"
     assert_includes rendered.html, "max-width: 100% !important"
     assert_includes rendered.html, "newsletter-weekly-header"
-    assert_includes rendered.html, "padding:24px 24px 22px;background:#fff;color:#102223;border-bottom:1px solid #dfe6e4"
+    assert_includes rendered.html, "padding:24px 24px 22px;background:#fff;color:#102223;"
     assert_includes rendered.html, "margin:0;padding:0"
     assert_includes rendered.html, "@media only screen and (max-width: 680px)"
     assert_includes rendered.html, ".newsletter-weekly-header"
@@ -467,9 +499,8 @@ class Newsletter::RendererTest < ActiveSupport::TestCase
     assert_includes rendered.html, ".newsletter-genre-jump-nav"
     assert_includes rendered.html, ".newsletter-genre-back-link"
     assert_includes rendered.html, ".newsletter-mobile-more-row"
-    assert_includes rendered.html, ".newsletter-team-tip-desktop-row"
-    assert_includes rendered.html, ".newsletter-team-tip-mobile-row"
-    assert_includes rendered.html, ".newsletter-team-tip-mobile-content"
+    assert_includes rendered.html, ".newsletter-team-tip"
+    assert_includes rendered.html, ".newsletter-team-tip-text"
     assert_includes rendered.html, "<!--[if !mso]><!-->"
     assert_includes rendered.html, "<!--<![endif]-->"
     assert_includes rendered.html, "display: none !important"

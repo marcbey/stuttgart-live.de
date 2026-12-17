@@ -6,9 +6,12 @@ Das Repository enthält die komplette Anwendung: öffentliche Website, redaktion
 
 ## Kurzüberblick
 
-- Ruby 4.0.2
+- Ruby 4.0.10 (Sicherheitskorrekturen für reguläre Ausdrücke und Zeichenumwandlung)
 - Ruby on Rails 8.1 (mindestens Sicherheits-Patch 8.1.4.1)
-- PostgreSQL
+- Puma 8.1.4 und msgpack 1.8.7 enthalten die für diesen Stand erforderlichen Sicherheitskorrekturen. Alle Gem-Versionen stehen in `Gemfile.lock`.
+- `websocket-driver` 0.9.2 sowie `ws` 7.5.14/8.23.1 schließen die gemeldeten WebSocket-Sicherheitslücken; die `ws`-Pakete gehören zu den Lighthouse-Prüfwerkzeugen.
+- DOMPurify 3.5.1 enthält die Sicherheitskorrekturen für die HTML-Bereinigung im Editor; Yarn- und Bun-Lockfile halten dieselben geprüften Paketversionen fest.
+- PostgreSQL 19
 - Hotwire mit Turbo und Stimulus
 - Tailwind CSS 4 und esbuild
 - Active Storage und Action Text
@@ -29,7 +32,11 @@ Die öffentliche Website sperrt ältere Browser nicht anhand ihrer Versionsnumme
 - Manuelles Social-Publishing für Event-Posts auf Facebook und Instagram
 - Newsletter-Anmeldung mit Double-Opt-In, optionalem Mailjet-Sync und redaktionellen Newsletter-Drafts
 
-Der große Highlight-Slider auf der Startseite wechselt automatisch weiter, auch wenn der Mauszeiger darüber steht oder die Pfeile angeklickt wurden. Über die Pause-/Play-Taste lässt sich der automatische Wechsel steuern. Tastaturfokus pausiert den Slider; die Systemeinstellung „Bewegung reduzieren“ verhindert den automatischen Start.
+Der große Highlight-Slider auf der Startseite mischt seine Bilder bei jedem Seitenaufruf zufällig. Bei mehreren Bildern beginnt er im selben Browser-Tab mit einem anderen Bild als beim vorherigen Aufruf, sofern der Browser Sitzungsspeicher erlaubt. Er zeigt alle Bilder einmal in dieser Reihenfolge, bevor der Durchlauf erneut beginnt. Der automatische Wechsel läuft auch weiter, wenn der Mauszeiger darüber steht oder die Pfeile angeklickt wurden. Über die Pause-/Play-Taste lässt sich der automatische Wechsel steuern. Tastaturfokus pausiert den Slider; die Systemeinstellung „Bewegung reduzieren“ verhindert den automatischen Start.
+
+Im Tagestipp („Heute in Stuttgart“) stehen die heutigen Highlights zuerst: sowohl Events unserer hinterlegten Veranstalter als auch redaktionell markierte Highlights. Innerhalb der Highlights und anschließend bei den übrigen Events gilt die Reihenfolge nach Beginn. Diese Reihenfolge bleibt auch beim Nachladen erhalten.
+
+Auf Event-Detailseiten erscheinen ausschließlich die hochgeladenen Sliderbilder, sobald diese für Stuttgart Live freigegeben sind. Das Eventbild bleibt für die Event-Kacheln erhalten. Ohne freigegebene Sliderbilder zeigt die Detailseite weiterhin das Eventbild beziehungsweise das bisherige Import-Ersatzbild. Bei nur einem Sliderbild entfallen die Wechselpfeile.
 
 Fest eingebaute Markennennungen im Fließtext erscheinen als **STUTTGART**LIVE, ohne Leerzeichen und nur mit fettem „STUTTGART“. In reinen Textfeldern wie Seitentiteln, Metadaten, E-Mail-Betreff und Teilen-Texten lautet der Name „STUTTGART LIVE“. Die Header- und Footer-Logos sowie redaktionell gepflegte Seiteninhalte bleiben davon unabhängig. Das Footer-Logo steht weiterhin zweizeilig.
 
@@ -116,13 +123,19 @@ Der Ablauf ist:
 
 Im Backend gibt es für Venues einen eigenen Verwaltungsbereich unter `/backend/venues`. Die Liste startet dort bewusst leer und zeigt erst nach einer Suche Treffer an. Die Suche läuft bereits während des Tippens und aktualisiert die Trefferliste per Turbo, ohne dass die komplette Seite neu geladen werden muss. Gesucht wird nach Venue-Name, Adresse, Beschreibung und externer URL.
 
-Die Option „VVS-Ticket“ an einer Venue blendet auf den zugehörigen Event-Detailseiten das VVS-Logo mit einem erklärenden Hinweis ein. Das Logo öffnet die [VVS-Kombiticket-Seite](https://www.vvs.de/tickets-und-abos/kombiticket) in einem neuen Tab; ein eigener Link pro Venue muss nicht gepflegt werden.
+Die Option „VVS-Ticket“ an einer Venue blendet auf den zugehörigen Event-Detailseiten das VVS-Logo mit einem erklärenden Hinweis ein. Ein Klick auf das Logo klappt zuerst den Hinweis auf oder wieder zu. Der Link „Mehr Infos bei VVS“ im Hinweis öffnet die [VVS-Kombiticket-Seite](https://www.vvs.de/tickets-und-abos/kombiticket) in einem neuen Tab; ein eigener Link pro Venue muss nicht gepflegt werden.
 
 Auch die öffentliche Event-Suche versteht strukturierte Zeitphrasen wie `heute`, `morgen`, `diese Woche`, `dieses Wochenende` oder `am Wochenende`, kombiniert mit einer Venue wie `am Wochenende im Goldmark´s Stuttgart`. Wichtig dabei: Das Wochenende ist in dieser Suche bewusst als Freitag bis Sonntag definiert.
 
 Suchvorschläge und die Vorschau gemerkter Events zeigen Datum, Uhrzeit und Location, damit du verschiedene Termine desselben Acts unterscheiden kannst. Ohne Treffer kannst du die Suche direkt ändern oder alle Events öffnen. Deine Merkliste wird in diesem Browser gespeichert; über die Teilenfunktion kannst du sie weitergeben.
 
+Beim Teilen enthält die Nachricht alle verfügbaren gemerkten Events, auch längere Listen für die interne Arbeit. Unter einer Überschrift mit Eventanzahl stehen nummerierte Einträge; Datum und Location folgen jeweils in eigenen Zeilen, eine Leerzeile trennt die Events. Der Link am Ende öffnet die Auswahl mit Bildern und weiteren Infos. Die Nachricht bleibt einfacher Text und benötigt keinen zusätzlichen HTML-Mailversand. Für die Linkvorschau liefert die Seite die Anzahl der verfügbaren Events, eine kurze Beschreibung und das erste verfügbare Eventfoto; ohne Foto erscheint das türkisfarbene Herz von STUTTGART LIVE. Berücksichtigt werden nur veröffentlichte Termine ab heute. Ob die Vorschau als Bildkarte erscheint und der Begleittext übernommen wird, entscheidet die empfangende App. Über den gemerkten Events stehen „Merkliste teilen“, „Link kopieren“, „Merkliste leeren“; Teilen und Kopieren sind gruppiert, Leeren ist optisch abgesetzt. Im Herz-Menü und mobil auch über den gemerkten Events stehen die kurzen Beschriftungen „Teilen“, „Kopieren“, „Leeren“ mit jeweils einem Icon davor in einer Reihe. „Link kopieren“ kopiert direkt nur den Link, auch wenn das Gerät einen Teilen-Dialog unterstützt.
+
 In der Lane „Deine Events“ steht das Herz vor der Überschrift. Mit dem X im weißen Kreis entfernst du ein Event aus deiner Merkliste; auf den anderen Eventkarten bleibt das Herz zum Merken erhalten.
+
+„Merkliste leeren“ steht an der Merkliste auf der Startseite und auf der Seite „Deine Events“, im Herz-Menü kurz als „Leeren“. Nach einer Bestätigung entfernt der Button alle gemerkten Events dieses Browsers; Zähler und Karten aktualisieren sich sofort. Bei einer geöffneten geteilten Auswahl wird zusätzlich die Auswahl im aktuellen Tab geschlossen. Bereits verschickte Links bleiben gültig. Bei leerer Merkliste wird der Button ausgeblendet.
+
+Auf der eigenen Seite „Deine Events“ stehen alle verfügbaren gemerkten oder geteilten Events in einem Raster untereinander: mobil zwei Spalten, auf größeren Bildschirmen bis zu sechs. Dort entfällt die zusätzliche Lane-Überschrift, die Merkliste-Aktionen bleiben über dem Raster sichtbar; die Übersicht braucht kein seitliches Scrollen.
 
 Der allgemeine Infotext über STUTTGART LIVE mit dem Newsletter-Hinweis neben der Überschrift erscheint nur auf der Startseite. Auf den Serviceseiten beginnt der Kopfbereich direkt mit dem jeweiligen Seitentitel.
 
@@ -153,7 +166,9 @@ Die Event-Status und ihre sichtbaren Labels sind dabei:
 
 Wichtig für Updates bestehender Events:
 
-- Bei jedem Merge-Update werden `start_at`, `doors_at`, `badge_text`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot` neu aus den aktuellen Importdaten gesetzt.
+- Bei jedem Merge-Update werden `start_at`, `doors_at`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot` neu aus den aktuellen Importdaten gesetzt.
+- Die Banderole wird ausschließlich im Event-Editor gepflegt. Anbieter-Texte werden weder beim Anlegen noch bei späteren Importen in dieses Feld übernommen. Ein leer gespeichertes Feld bleibt leer, eigene Texte bleiben erhalten. Die Migration dieser Korrektur entfernt bereits gespeicherte Platzhalter mit dem genauen Text „Rabatt-Text“ (auch mit umgebenden Leerzeichen); andere Texte bleiben unverändert. Früher durch Imports überschriebene eigene Texte müssen bei Bedarf erneut im Editor eingetragen werden.
+- Linkvorschauen für geteilte Events sowie Suchmaschinen-Beschreibungen verwenden lesbaren Text ohne HTML-Tags. Absätze und Zeilenumbrüche werden zu Leerzeichen, HTML-Zeichen wie `&amp;` zu normalen Zeichen. Die formatierte Eventbeschreibung bleibt erhalten. Bereits zwischengespeicherte Vorschauen bei Messenger-Diensten können bis zur erneuten Abfrage noch den alten Text zeigen.
 - Das sichtbare Event-Feld `venue` verweist intern auf eine `Venue`. Im Editor gibt es dafür ein Search-as-you-type-Feld mit Vorschlägen aus den vorhandenen Venues; freie Eingaben legen beim Speichern bei Bedarf automatisch eine neue Venue an.
 - Eine im Event-Editor geänderte Location und die Location manuell angelegter Events bleiben bei späteren Importen erhalten. Dafür merkt sich das Event die redaktionelle Zuordnung (`venue_manually_assigned`). Das Speichern einer unveränderten importierten Location setzt dieses Merkmal nicht: Solche Locations werden weiterhin vom Anbieter aktualisiert. Bereits vor dieser Änderung überschriebene Korrekturen werden nicht automatisch wiederhergestellt; nach der Veröffentlichung der Korrektur die gewünschte Location erneut auswählen und speichern.
 - `primary_source` bleibt bei bereits zusammengeführten Events auf der höchst priorisierten vorhandenen Quelle. Standardmäßig gilt dabei `easyticket` vor `eventim` vor `reservix`.
@@ -164,7 +179,7 @@ Wichtig für Updates bestehender Events:
 - Der Editor bleibt nach Save, Publish und Unpublish beim bearbeiteten Event, auch wenn es anschließend nicht mehr zum Filter der Seitenleiste passt. „Auto next“ wurde entfernt. „Zurück“ führt zur Seite, von der der Editor geöffnet wurde; ohne bekannte Herkunft zur Startseite.
 - Im Event-Editor kann die sichtbare Ticket-URL zusätzlich als manueller Override gespeichert werden. Dieser Override wird als eigenes `event_offer` mit `source = manual` angelegt oder aktualisiert und überschreibt keine importierten Offers direkt.
 - Ein bloßes erneutes Speichern einer unveränderten importierten Ticket-URL erzeugt dabei bewusst kein zusätzliches manuelles Offer.
-- Im Backend zeigt der Editor bei vorhandenem manuellem Override künftig diesen Wert an. Für die öffentliche Ticketlogik bleiben importierte Offers und deren Priorisierung weiterhin maßgeblich.
+- Ein manuell korrigierter Ticketlink gilt für den bearbeiteten Termin und hat im Editor sowie öffentlich Vorrang. Er bleibt bei erneuten Imports erhalten, während die Anbieter-Angebote im Hintergrund weiter aktualisiert werden. Andere Termine derselben Reihe behalten ihre eigenen Ticketlinks. Ein leer gespeichertes Ticketfeld ohne manuelle Ausverkauft-Markierung entfernt die Korrektur und verwendet wieder den Anbieter-Link.
 - Auf Desktop zeigt die öffentliche Detailseite unter „Tickets sichern“ in kleiner Schrift „Weiterleitung zu …“ mit dem Ticketanbieter. Mobil ist der Hinweis samt Pfeil ausgeblendet, damit die feste Buttonleiste kompakt bleibt. Der Anbietername richtet sich nach der tatsächlich verlinkten Domain; unbekannte Ziele heißen neutral „Ticketanbieter“. Screenreader erhalten zusätzlich den Hinweis, dass der Link einen neuen Tab öffnet.
 - Easy-Ticket-Veranstaltungslinks führen für Russ und Music Circus in den [MRuss-Shop](https://partnershop.easyticket.de/3b38659fef6bcc38e100c728435ba8e9), für andere Veranstalter in den [ETS-Gesamt-Einzelshop](https://partnershop.easyticket.de/c2b3ee865fb7464a68403f97966923d8). Die Veranstaltung im Link bleibt erhalten. Die Zuordnung erfolgt beim Anzeigen anhand der Veranstalter-Kennungen, Namen und zusammengeführten Importquellen; sie gilt auch für bestehende Events und manuelle Easy-Ticket-Links, ohne erneuten Import. Russ nutzt die vorhandenen `sks_promoter_ids`; Music Circus wird unter anderem an Easy-Ticket-Kennung `141` und Eventim-Kennung `36` erkannt. Links ohne erkennbare Veranstaltungsnummer führen zur passenden Shop-Startseite. Andere Ticketanbieter und reine Dokumentlinks bleiben unverändert.
 - Hinweise aus dem Feld `Banderole`, etwa „Tickets an der Abendkasse“, erscheinen auf der Event-Detailseite unter dem Preis. Fehlt ein Preis, steht der Hinweis am Ende der Veranstaltungsdaten. Der allgemeine Platzhalter „Tickets“ wird ausgeblendet.
@@ -308,6 +323,10 @@ Für die Badge-Logik im Backend gilt bewusst eine redaktionelle Regel:
 
 ### Wie Event-Reihen im Frontend wirken
 
+Für eine Zeitspanne auf der Kachel kann die Redaktion im Event-Editor das optionale Feld **Datumsanzeige auf der Kachel** ausfüllen, zum Beispiel mit `10.–14.02.27`. Bei einer Event-Reihe gilt der Eintrag gemeinsam für alle Termine und lässt sich bei jedem Termin bearbeiten. Er bleibt auch am 13.02. sichtbar, während die gemeinsame Kachel zum nächsten anstehenden Termin führt. Ohne Event-Reihe gilt der Text nur für das bearbeitete Event. Beginn, Ticketlinks, Kalender und die einzelnen Vorstellungen bleiben unverändert. Ist das Feld leer, erscheint wieder das normale Datum.
+
+Solange eine manuelle Datumsanzeige eingetragen ist, behält der Import die bisherige Reihenzuordnung der betroffenen Termine bei – auch wenn der Anbieter eine andere oder keine Reihe mehr liefert. Ein Einzeltermin mit eigener Datumsanzeige bleibt entsprechend ein Einzeltermin. Preise und andere automatisch gepflegte Importdaten werden weiterhin aktualisiert. Nach dem Leeren der Datumsanzeige folgt die Reihenzuordnung beim nächsten Import wieder dem Anbieter, sofern die Redaktion sie nicht zusätzlich manuell festgelegt hat. Bereits verlorene Zeiträume lassen sich damit nicht rekonstruieren und müssen einmal erneut eingetragen werden.
+
 Im öffentlichen Frontend gilt eine strengere, sichtbarkeitsbezogene Regel als im Backend. Für die Termin-Wolke auf Karten und in Listen muss eine Event-Reihe mindestens zwei öffentlich sichtbare Termine ab heute haben. Ist nur noch ein Termin übrig, entfällt die Wolke.
 
 Öffentlich sichtbar bedeutet:
@@ -361,7 +380,7 @@ Fachlich ist wichtig:
 - Hat ein Event noch keine zugeordnete `Venue`, darf aus `EventLlmEnrichment.venue` eine passende Venue gesucht oder neu angelegt und dem Event zugeordnet werden.
 - In genau diesem Fallback-Fall dürfen zusätzlich `Venue.description`, `Venue.external_url` und `Venue.address` aus `EventLlmEnrichment.venue_description`, `venue_external_url` und `venue_address` gesetzt werden; auch hier werden bereits vorhandene Werte der gefundenen oder neu angelegten Venue nicht überschrieben.
 - Im Event-Editor kann zusätzlich ein manueller LLM-Enrichment-Lauf für genau ein einzelnes gespeichertes Event gestartet werden. Dieser Lauf überschreibt vorhandene Enrichment-Daten bewusst, umgeht den Web-Search-Cache und reiht sich ebenfalls seriell in die bestehende LLM-Queue ein.
-- Fehlgeschlagene oder abgebrochene Sammelläufe können im Backend fortgesetzt werden. Die Fortsetzung erzeugt einen neuen `ImportRun`, übernimmt den ursprünglichen Auswahlzeitpunkt und startet beim zuletzt begonnenen Event erneut. Wenn kein aktuelles Event gespeichert wurde, geht es nach dem letzten erfolgreich abgeschlossenen Event weiter.
+- Fehlgeschlagene oder abgebrochene Sammelläufe können im Backend fortgesetzt werden. Die Fortsetzung erzeugt einen neuen `ImportRun`, übernimmt den ursprünglichen Auswahlzeitpunkt und startet beim zuletzt begonnenen Event erneut. Wenn kein aktuelles Event gespeichert wurde, geht es nach dem letzten erfolgreich abgeschlossenen Event weiter. Auch nach einem inkrementellen Lauf verarbeitet die Fortsetzung ab dieser Stelle bereits angereicherte Events erneut. Dabei können zusätzliche API-Kosten entstehen.
 - Es dient der redaktionellen Verdichtung, nicht der Dubletten-Erkennung.
 - Modellname und Prompt-Vorlage werden über `app_settings` im Backend konfiguriert.
 - Fehlerhafte Einzelantworten sollen im Laufprotokoll sichtbar sein, ohne zwangsläufig den kompletten Prozess unbrauchbar zu machen.
@@ -397,7 +416,13 @@ Beim Nachladen muss derselbe Kartentyp wie in der ersten Reihe verwendet werden 
 
 Promotion Banner für Events und News werden im jeweiligen Backend-Editor im Tab `Einstellungen` gepflegt. Mehrere Banner können gleichzeitig aktiv sein. Die `Lane-Position` ist 1-basiert und bestimmt, vor welcher sichtbaren Startseiten-Lane der Banner erscheint; Positionen hinter der letzten sichtbaren Lane werden vor dem Slot für gespeicherte Events angehängt.
 
+Der Tourtitel (`Titel` im Event-Editor) ist optional und kann auch bei bestehenden Events geleert werden. Der Künstlername bleibt erforderlich.
+
+Abgesagte Events erscheinen nicht im Highlightbereich der Startseite (Slider, Kacheln und Event-Videos). In „Alles aus Stuttgart“ und auf ihrer Detailseite bleiben sie mit dem Hinweis „Abgesagt“ sichtbar. Ausverkaufte Events bleiben weiterhin als Highlights sichtbar. Maßgeblich ist derselbe öffentliche Ticketstatus wie auf der Detailseite, einschließlich manueller Ticket-Übersteuerungen.
+
 Die Startseiten-Highlights passen ihre Auswahl an die Bildschirmbreite an: Zwischen 768 und 1279 Pixeln stehen vier größere Event-Kacheln neben dem Hauptslider. Auf Laptopbreiten von 1280 bis 1535 Pixeln hat das Kachelraster drei Spalten und rechts daneben die hochkantige Video-Kachel. Dafür werden weniger Events gezeigt; breite und hohe Bildformate bleiben erhalten. Slider, Kacheln und Video wachsen dort gemeinsam bis knapp an den unteren Rand des anfangs sichtbaren Browserfensters. Ab 1536 Pixeln erscheint das vollständige Raster mit vier Spalten und Video. Auf dem Handy bleibt die horizontal scrollbar angeordnete Event-Reihe erhalten. Zur vollständigen Übersicht führen die Überschrift `Unsere Highlights` und der Link `Alle Highlights anzeigen`, der mobil unter den Highlight-Kacheln steht.
+
+Die Genre-Reihen auf der Startseite lassen sich auf größeren Bildschirmen wie „Heute in Stuttgart“ über Vor- und Zurück-Pfeile durchblättern. Weitere Events werden bei Bedarf nachgeladen. Auf dem Handy werden die Reihen durch Wischen bedient.
 
 Mobil bleibt die Seite im Hintergrund stehen, solange Menü, Suche oder Merkliste geöffnet sind. Längere Inhalte lassen sich innerhalb des geöffneten Bereichs scrollen. Nach dem Schließen bleibt die vorherige Seitenposition erhalten.
 
@@ -409,7 +434,7 @@ Im Backend zeigen die Tabellen `Importer Jobs` und `Importer Job #...` absichtli
 - `Merge Groups`: Nur beim Merge befüllt. Zeigt, wie viele providerübergreifende Gruppen nach Dublettenzusammenführung über normalisierten Artist-Namen und Startzeit entstanden sind.
 - `Filtered`: Nur bei Provider-Läufen befüllt. Zeigt, wie viele Quelldatensätze die Orts- und Importfilter passiert haben.
 - `Inserts`: Bei Provider-Läufen entspricht das den geschriebenen Rohimporten dieses Laufs. Beim Merge ist es die Anzahl neu angelegter `Event`-Datensätze.
-- `Updates`: Nur beim Merge befüllt. Zählt bestehende `Event`-Datensätze, die in diesem Lauf aktualisiert wurden. Dabei überschreibt der Merge `start_at`, `doors_at`, `venue`, `badge_text`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot`.
+- `Updates`: Nur beim Merge befüllt. Zählt bestehende `Event`-Datensätze, die in diesem Lauf aktualisiert wurden. Dabei überschreibt der Merge `start_at`, `doors_at`, `venue`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot`. Die Banderole bleibt unverändert.
 - `Similarity Duplicates`: Nur beim Merge befüllt. Das ist keine zusätzliche dritte Menge neben `Inserts` und `Updates`, sondern eine Teilmenge der `Updates`. Gezählt werden nur Fälle, in denen das Ähnlichkeits-Matching einen Import-Record einem bestehenden Event zuordnet.
 - `Collapsed Records`: Nur beim Merge befüllt. Das ist `Raw Imports - Merge Groups` und zeigt, wie viele aktuelle Rohimporte schon vor dem finalen Event-Upsert zu gemeinsamen Merge-Gruppen zusammengefasst wurden.
 
@@ -436,8 +461,8 @@ Wichtig für die Interpretation:
 
 ### Voraussetzungen
 
-- Ruby 4.0.2 in der Projektversion
-- PostgreSQL
+- Ruby 4.0.10 in der Projektversion
+- PostgreSQL 19
 - Node.js und npm
 - ein lokales Bildverarbeitungs-Backend für Active Storage, bevorzugt `libvips`, alternativ ImageMagick
 - Poppler mit `pdftoppm` für die PDF-Vorschauen in den Integrationstests (`brew install poppler` unter macOS, `sudo apt-get install poppler-utils` unter Ubuntu)
@@ -450,6 +475,14 @@ Wenn beim Laden von Bildvarianten Fehler wie `executable not found: "convert"` a
 Highlight-Videos werden beim Speichern mit FFmpeg als weboptimiertes MP4 neu geschrieben. Die resultierende Größe hängt stark von Länge und Motiv ab; ein 80-MB-Upload landet typischerweise deutlich darunter, bleibt aber bei sehr bewegtem Material größer als ein ruhiges Teaser-Video.
 
 ### Schnellstart
+
+Auf einem neuen Mac installieren und starten `brew install postgresql@19`
+und `brew services start postgresql@19` den Datenbankserver. Bei einem
+bestehenden Cluster zuerst alle Datenbanken sichern und mit `pg_upgrade`
+oder Dump und Restore übernehmen. Stuttgart und Russ verwenden standardmäßig
+denselben lokalen Server auf Port 5432. Prüfe mit
+`psql -d postgres -c 'SHOW server_version'` die Serverversion und mit
+`pg_dump --version` den Backup-Client. Beide sollten Version 19 melden.
 
 ```bash
 mise exec -- bin/setup
@@ -579,26 +612,38 @@ Nicht jede Variable wird in jeder Umgebung gebraucht. Für den Alltag sind diese
 - lokale Datei `config/master.key`: Schlüssel für `config/credentials.yml.enc`
 - GitHub-Environment-Secrets für Deployments im Environment `production`: `DB_PASSWORD`, `RAILS_MASTER_KEY`, `KAMAL_REGISTRY_PULL_PASSWORD`, `KAMAL_SSH_PRIVATE_KEY`, `SENTRY_AUTH_TOKEN`
 - GitHub-Repository-Secret für den Codex-Issue-Workflow: `OPENAI_API_KEY`
-- GitHub-Variablen für Sentry-Releases: `SENTRY_ORG`, `SENTRY_PROJECT`
+- GitHub-Variablen für Sentry-Releases im Environment `production`: `SENTRY_ORG=sks-russ` und `SENTRY_PROJECT=stuttgart-live`
 
 Ohne vollständige Mailjet-Konfiguration funktioniert die lokale Speicherung von Newsletter-Anmeldungen weiterhin, nur der externe Sync bleibt aus. Die Mailjet-Kontaktliste wird nicht automatisch angelegt; lege sie in Mailjet an und trage die List-ID als `mailjet.list_id` oder `MAILJET_LIST_ID` ein. Für Kampagnen-Drafts ermittelt die App die aktive Mailjet-Sender-ID zur Newsletter-Absenderadresse (`newsletter.from` oder `NEWSLETTER_FROM`, standardmäßig `newsletter@stuttgart-live.de`). Sie weicht nicht auf eine andere aktive Absenderadresse aus. Alternativ kann die Sender-ID direkt als `mailjet.sender` oder `MAILJET_SENDER` gesetzt werden. Newsletter-Anmeldungen nutzen Double-Opt-In: Erst nach Klick auf den Bestätigungslink wird die Adresse als bestätigt markiert und zu Mailjet synchronisiert. Optional gewählte Newsletter-Interessen werden lokal gespeichert und als Mailjet-Contact-Properties synchronisiert. Vor dem Kontaktabgleich legt die App fehlende boolesche Eigenschaften für Tracking-Einwilligungen und gewählte Interessen automatisch an. Vorhandene Eigenschaften werden über ihren exakten Namen in allen Ergebnisseiten geprüft; der Mailjet-Endpunkt unterstützt keinen Namensfilter.
 
-Newsletter-Ausgaben werden im Backend unter `Newsletter` gepflegt. Dort lassen sich Events und News auswählen, sortieren, als Mailjet-Kampagnenentwurf erstellen oder aktualisieren und als Testmail versenden. Eine Ausgabe kann technisch optional ein Thema aus den öffentlichen Hauptgenres bekommen. Bei thematischen Ausgaben kann der Button `Mit 10 ...-Events füllen` passende kommende Events automatisch ergänzen; vorhandene redaktionell ausgewählte Inhalte bleiben erhalten. Zusätzlich können Wochenmix-Testdrafts erzeugt werden: Die gruppierten Varianten nehmen die Header-Genres in der Website-Reihenfolge, wählen pro Genre wahlweise bis zu drei oder bis zu sechs kommende veröffentlichte Events aus und rendern oben ein Sprungmenü zu den Genre-Abschnitten. Die gemischte Variante wählt insgesamt zehn Events aus allen Header-Genres aus und zeigt das jeweilige Genre direkt am Event. Bei allen Varianten werden Highlights bevorzugt. Der Betreff wird auch als Header-Text unter dem Logo verwendet. Der Text über den Genre-Sprungmarken kann pro Ausgabe separat gepflegt werden. Der Wochenmix unterstützt außerdem einen persönlichen heißen Team-Tipp mit Vorname, rundem Teamfoto und Text. Optional kann dafür ein veröffentlichtes Event ausgewählt werden, das mit Bild, Künstlername und dem Button `Zum Event` dargestellt und nicht als regulärer Newsletter-Inhalt ergänzt wird. Wenn für ein Newsletter-Interesse eine Mailjet-Segment-ID gespeichert ist oder erfolgreich angelegt werden kann, wird diese beim Kampagnen-Draft als Segmentierung genutzt. Testmails gehen fest an `katharinaschopper@russ-live.de`, `mail@inorange.org` und `chantalerler@russ-live.de`; es gibt bewusst kein freies Testmail-Feld. Der Button `Testliste senden` nutzt die konfigurierte interne Mailjet-Liste und ist aktiv, sobald eine Mailjet-List-ID vorhanden ist; bei Bedarf kann er mit `newsletter.test_list_send_enabled=false` in den Credentials oder `NEWSLETTER_TEST_LIST_SEND_ENABLED=false` bewusst gesperrt werden. Der finale Versand an die Mailjet-Liste ist technisch vorbereitet, aber standardmäßig blockiert. Er funktioniert erst, wenn `newsletter.final_send_enabled` in den Credentials oder `NEWSLETTER_FINAL_SEND_ENABLED=true` gesetzt ist.
+Newsletter-Ausgaben werden im Backend unter `Newsletter` gepflegt. Dort lassen sich Events und News auswählen, sortieren, als Mailjet-Kampagnenentwurf erstellen oder aktualisieren und als Testmail versenden. Eine Ausgabe kann technisch optional ein Thema aus den öffentlichen Hauptgenres bekommen. Bei thematischen Ausgaben kann der Button `Mit 10 ...-Events füllen` passende kommende Events automatisch ergänzen; vorhandene redaktionell ausgewählte Inhalte bleiben erhalten. Zusätzlich können Wochenmix-Testdrafts erzeugt werden: Die gruppierten Varianten nehmen die Header-Genres in der Website-Reihenfolge, wählen pro Genre wahlweise bis zu drei oder bis zu sechs kommende veröffentlichte Events aus und rendern oben ein Sprungmenü zu den Genre-Abschnitten. Die gemischte Variante wählt insgesamt zehn Events aus allen Header-Genres aus und zeigt das jeweilige Genre direkt am Event. Bei allen Varianten werden Highlights bevorzugt. Der Betreff wird auch als Header-Text unter dem Logo verwendet. Der Text über den Genre-Sprungmarken kann pro Ausgabe separat gepflegt werden. Der Wochenmix unterstützt außerdem einen persönlichen heißen Team-Tipp mit Vorname, rundem Teamfoto und Text. Optional kann dafür ein veröffentlichtes Event ausgewählt werden, das mit Bild, Künstlername und dem Textlink `→ Zum Event` dargestellt und nicht als regulärer Newsletter-Inhalt ergänzt wird. Wenn für ein Newsletter-Interesse eine Mailjet-Segment-ID gespeichert ist oder erfolgreich angelegt werden kann, wird diese beim Kampagnen-Draft als Segmentierung genutzt. Testmails gehen fest an `katharinaschopper@russ-live.de`, `mail@inorange.org` und `chantalerler@russ-live.de`; es gibt bewusst kein freies Testmail-Feld. Der Button `Testliste senden` nutzt die konfigurierte interne Mailjet-Liste und ist aktiv, sobald eine Mailjet-List-ID vorhanden ist; bei Bedarf kann er mit `newsletter.test_list_send_enabled=false` in den Credentials oder `NEWSLETTER_TEST_LIST_SEND_ENABLED=false` bewusst gesperrt werden. Der finale Versand an die Mailjet-Liste ist technisch vorbereitet, aber standardmäßig blockiert. Er funktioniert erst, wenn `newsletter.final_send_enabled` in den Credentials oder `NEWSLETTER_FINAL_SEND_ENABLED=true` gesetzt ist.
 
-Unter „Persönlicher Tipp“ lässt sich die Tipp-Überschrift pro Ausgabe frei ändern. Das Feld ist zunächst mit „Sarahs Wochentipp“ beziehungsweise dem bisherigen Namen vorbelegt. Ein verlinktes Tipp-Event erscheint mit Künstlername, Eventbild und „Zum Event“-Link; ohne verfügbares Bild bleiben Titel und Link sichtbar.
+Unter „Persönliche Empfehlung“ wählst du bei „Empfohlen von“ die Person aus. Die Auswahl setzt die Bezeichnung auf „Empfehlung“; der Newsletter ergänzt automatisch „von“ und den Vornamen. Die Bezeichnung und das Zitat bleiben frei bearbeitbar. Paul und Johanna stehen nicht mehr zur Auswahl. Name, Rolle und Teambild werden aus dem Profil übernommen; separate Eingabefelder dafür entfallen. Beim Wechsel der Person wird ein bisher manuell hinterlegtes Porträt durch das Teambild ersetzt. Ohne ausgewählte Person wird keine Empfehlung angezeigt. Ein verlinktes Tipp-Event erscheint mit Künstlername, Eventbild, Genre, Datum, Uhrzeit, Location, Tour-Untertitel und „Zum Event“-Link; ohne verfügbares Bild bleiben Angaben und Link sichtbar.
 
 Die Event-Auswahl beim Wochentipp und unter „Event hinzufügen“ zeigt die nächsten bis zu 100 veröffentlichten Highlights ab dem heutigen Tag, nach Datum sortiert. Das Datum steht jeweils vor Künstler und Titel. Die Auswahl wird bei jedem Seitenaufruf aus der aktuellen Highlight-Liste geladen. Eine bereits gespeicherte Wochentipp-Verknüpfung bleibt auch bei vergangenen oder nicht mehr als Highlight geführten Events erhalten; solche Events werden nicht erneut zum Hinzufügen angeboten.
 Für echte lokale Mailjet-Testmails an externe Geräte muss der Newsletter eine öffentlich erreichbare Basis-URL für Bilder und Links bekommen. Setze dafür lokal `NEWSLETTER_PUBLIC_URL`, zum Beispiel auf eine Tunnel-URL von ngrok oder Cloudflare Tunnel. Ohne diese Variable zeigen Newsletter-Bilder in lokalen Testmails auf `localhost:3000` und sind auf dem Handy oder in weitergeleiteten Mails nicht erreichbar.
-Mobil stehen die Künstlernamen im Wochenmix über der gesamten Eventkarte. Darunter erscheinen das kleinere Bild und die kompakten Angaben mit Datum und Uhrzeit (z. B. `20.11.26, 20 Uhr`, bei Bedarf `20:30 Uhr`) sowie Ort und Event-Link. Tour-Untertitel entfallen nur mobil; Desktop und Textfassung behalten sie.
+Neue Wochenmix-Ausgaben starten mit „unsere Event-Highlights der Woche, handverlesen statt wahllos zusammengestellt.“ und in der nächsten Zeile „Regelmäßig frisch. Persönlich für dich.“. Das Herz dahinter verwendet das PNG-Favicon der Website; bereits gespeicherte Einleitungstexte bleiben redaktionell unverändert.
+
+Event-Verweise im Newsletter erscheinen als schlanke Textlinks „→ Zum Event“ ohne Rahmen oder Hintergrundfläche, auch mobil und im persönlichen Tipp. Im gemischten Wochenmix stehen auf dem Desktop Datum, Uhrzeit und Location in einer eigenen Zeile unter dem Genre. Die Abstände zwischen Angaben, Künstlername, Tour-Untertitel und Event-Link sind kompakt; ohne Untertitel entsteht keine zusätzliche Leerzeile. Mobil stehen die Künstlernamen im Wochenmix über der gesamten Eventkarte. Darunter erscheinen das kleinere Bild und die kompakten Angaben mit Datum und Uhrzeit (z. B. `20.11.26, 20 Uhr`, bei Bedarf `20:30 Uhr`) sowie Ort und Event-Link. Tour-Untertitel entfallen nur mobil; Desktop und Textfassung behalten sie.
+Die persönliche Empfehlung zeigt auf dem Desktop die Zeile „Empfehlung von …“ über dem Zitat und das kleine runde Porträt links daneben. Mobil entfällt diese Zeile; das Porträt sitzt oben links neben der ersten Zitatzeile. Neue Wochenmix-Entwürfe beginnen mit „Mein ganz persönlicher Tipp für euch:“. Die Checkbox „Empfehlung anzeigen“ ist standardmäßig aktiviert; ohne Haken entfällt der gesamte Bereich in Vorschau, HTML-Mail und Textfassung. Seine gespeicherten Angaben bleiben erhalten und erscheinen nach erneutem Aktivieren wieder.
+
+Der helltürkise Empfehlungsbereich reicht über die gesamte Newsletter-Breite. Seine Bilder und Eventangaben sind an der folgenden Eventliste ausgerichtet. Das Eventbild ist wie im gemischten Wochenmix 112 Pixel breit, mobil 88 Pixel. Fehlt ein Eventbild, nutzt der Text die ganze Breite. Der Newsletter verwendet keine horizontalen Trennlinien; Abstände und Hintergrundfarbe gliedern die Inhalte. Im gemischten Wochenmix folgen die Events direkt ohne zusätzliche Zwischenüberschrift.
+
 Nach einer Newsletter-Layoutänderung eine neue Testmail erzeugen: Bereits zugestellte E-Mails ändern sich nicht. Hintergrund und Abstände des Wochenmixes liegen auf E-Mail-Tabellenzellen, damit Outlook sie zuverlässig übernehmen kann. Die Darstellung zusätzlich in Outlook Desktop und auf dem Handy kontrollieren; die Browser-Vorschau allein reicht dafür nicht aus.
 
-Newsletter und ihre Bestätigungs-/Einstellungsmails verwenden `STUTTGART LIVE <newsletter@stuttgart-live.de>` als Absender. Bei Bedarf lässt sich dieser gezielt über `newsletter.from` in den Credentials oder `NEWSLETTER_FROM` ändern; `mailer.from` für andere Systemmails bleibt unabhängig. Vor dem Versand muss diese Adresse in Mailjet registriert und bestätigt sein, einschließlich der Domain-Authentifizierung (SPF/DKIM). Bestehende Mailjet-Drafts vor dem Versand erneut synchronisieren.
+Newsletter und ihre Bestätigungs-/Einstellungsmails verwenden `STUTTGART LIVE <newsletter@stuttgart-live.de>` als Absender. Bei Bedarf lässt sich dieser unabhängig von den Systemmails über `newsletter.from` in den Credentials oder `NEWSLETTER_FROM` ändern. Vor dem Versand muss diese Adresse in Mailjet registriert und bestätigt sein, einschließlich der Domain-Authentifizierung (SPF/DKIM). Kampagnen weichen nicht auf eine andere aktive Absenderadresse aus. Bestehende Mailjet-Drafts vor dem Versand erneut synchronisieren.
 
 Die Double-Opt-In-Bestätigungsmails für Newsletter-Anmeldungen werden bei vorhandener Mailjet-Konfiguration direkt über die Mailjet-Send-API verschickt. Dadurch funktionieren lokale Tests auch dann, wenn SMTP vom lokalen Netzwerk blockiert wird.
 
 Wenn Mailjet das Tageslimit für den Versand meldet, versucht die Warteschlange den Versand der Bestätigungsmail nach etwa 24 Stunden erneut. Nach zwei Wiederholungen bleibt ein anhaltender Fehler in Solid Queue sichtbar. Prüfe dann das Tageslimit für den verwendeten API-Schlüssel in Mailjet, bevor du fehlgeschlagene Jobs erneut startest.
-Beim SMTP-Versand muss `mailer.from` oder der ENV-Fallback `MAILER_FROM` auf eine Absenderadresse zeigen, die vom konfigurierten SMTP-Konto akzeptiert wird.
-In der lokalen Entwicklungsumgebung werden echte E-Mails verschickt, sobald `SMTP_*` konfiguriert ist. Ohne SMTP-Konfiguration rendert Rails die Mails nur lokal und es kommt keine Nachricht im Postfach an.
+
+### Systemmails
+
+In Produktion verschickt der Job-Container Magic-Links über [Mailjet SMTP](https://dev.mailjet.com/docs/smtp-relay/configuration) mit `STUTTGART LIVE <no-reply@stuttgart-live.de>` als Absender. Rails verbindet sich mit `in-v3.mailjet.com` auf Port 587 und verlangt STARTTLS. Öffnungs- und Klicktracking sind deaktiviert.
+
+Der Versand verwendet dieselben Mailjet-Schlüssel wie der Newsletter (`mailjet.api_key` und `mailjet.secret_key`, alternativ `MAILJET_API_KEY` und `MAILJET_SECRET_KEY`). Bei einem Kontowechsel auch den Systemabsender oder die gesamte Domain in Mailjet bestätigen. Die bisherigen Werte für `SMTP_*` und `mailer.from` haben in Produktion keine Wirkung.
+
+Staging fängt alle Mails in Mailpit ab. Lokal versendet Rails Systemmails nur bei konfiguriertem SMTP-Zugang. Dafür muss das SMTP-Konto den Absender aus `mailer.from` oder `MAILER_FROM` akzeptieren.
 
 ### Newsletter-Einwilligungen und Tracking
 
@@ -677,13 +722,15 @@ Genre-Labels auf Eventkarten und in der Veranstaltungstabelle werden nur bei gem
 
 Die erste Kachel in „Stuttgart im Mix“ zeigt ein gepflegtes Querformatvideo eines kommenden veröffentlichten Events, ansonsten den lokalen Mamma-Mia-Clip (20 Sekunden). Der Standardclip verlinkt auf „MAMMA MIA! – Das Musical“ am 5. Mai 2027. Das Video startet stumm; über die Schalter lassen sich Wiedergabe und Ton getrennt steuern.
 
-Sind mehrere passende Event-Videos vorhanden, wird bei jedem neuen Seitenaufruf zufällig eines ausgewählt. Für Hoch- und Querformat zählen jeweils alle hochgeladenen Videos veröffentlichter Events ab dem heutigen Tag, unabhängig davon, ob das Event gerade als Highlight oder in „Stuttgart im Mix“ angezeigt wird. Vergangene, unveröffentlichte und erst später freizugebende Events sind ausgeschlossen. Beide Formate werden unabhängig ausgewählt. Eine zufällige Wiederholung ist möglich; während der Wiedergabe bleibt das gewählte Video bestehen. Vorschaubild, Beschriftung und Event-Link passen zum ausgewählten Video.
+Sind mehrere passende Event-Videos vorhanden, laufen sie in zufällig gemischten Runden nacheinander: Für Hoch- und Querformat zählen jeweils alle hochgeladenen Videos veröffentlichter Events ab dem heutigen Tag, unabhängig von den gerade angezeigten Event-Reihen. Vergangene, unveröffentlichte und erst später freizugebende Events bleiben ausgeschlossen. Jeder Clip läuft einmal pro Runde; auch am Rundenwechsel wird derselbe Clip nicht direkt wiederholt. Die Reihenfolge wird pro Videokachel für den aktuellen Browser-Tab gespeichert und beim Neuladen fortgesetzt, sofern der Browser Sitzungsspeicher erlaubt. Ein einzelner verfügbarer Clip endet nach einmaligem Abspielen und kann per Play-Taste erneut gestartet werden. Vorschaubild, Beschriftung und Event-Link wechseln passend mit. Beim Standbild und bei pausierter Wiedergabe zeigen Hoch- und Querformatvideos immer die vorhandenen Veranstaltungsangaben (Datum, Titel, Untertitel und Ort). Erst während der laufenden Wiedergabe gilt die jeweilige Einstellung zur Texteinblendung.
+
+Zwischen zwei Clips erscheint für zwei Sekunden ein stummer, dunkler Trenner nur mit der Stuttgart-Live-Wortmarke. Er gilt für die mobilen und die Desktop-Videokacheln. Pause und Wegscrollen halten auch den Trenner an; bei „Bewegung reduzieren“ bleibt die Wortmarke unbewegt. Bei nur einem verfügbaren Clip erscheint kein Trenner.
 
 Für das Hochformatvideo bei den Highlights dient der LEA-Tourtrailer als Standard, wenn weder ein Eventvideo noch ein Video unter **Homepage Highlight-Video** hinterlegt ist. Der Standardtrailer verlinkt auf LEA am 25. April 2027. Auch dieses Video startet stumm mit zuschaltbarem Ton und eigener Pause-Taste; die Einstellung zum Ein- und Ausblenden bleibt wirksam.
 
 Der Highlight-Slider startet ohne automatische Wechsel; Pfeile und Wischen bleiben direkt bedienbar. Erst „Animation starten“ aktiviert automatische Wechsel. Lane- und Suchseiten laden die ersten vier Kartenbilder bevorzugt, damit beide zunächst sichtbaren mobilen Reihen früh verfügbar sind. Weitere Karten und nachgeladene Ergebnisse bleiben verzögert. Auf Newsseiten und Eventdetails wird weiterhin jeweils das erste Bild bevorzugt geladen. Das Logo auf Unterseiten lädt die Startseite nicht vorsorglich.
 
-Das Hochformatvideo lädt seine MP4-Quelle ab 1280 Pixeln und nur im sichtbaren Bereich, passend zur sichtbaren Video-Kachel. Auch zwischen 1280 und 1535 Pixeln spielt es ab und die Videotasten sind bedienbar. Beim Verkleinern unter 1280 Pixel oder Verlassen des sichtbaren Bereichs wird die Quelle entfernt. „Daten sparen“ und die Systemeinstellung „Bewegung reduzieren“ verhindern automatisches Laden und Abspielen; ab 1280 Pixeln lässt sich die Wiedergabe ausdrücklich starten.
+Auf Mobilgeräten unter 768 Pixeln steht eine Videokachel unter dem großen Slider an erster Stelle der horizontalen Highlight-Reihe. Sie spielt ausschließlich Hochformatvideos der kommenden veröffentlichten Events; fehlen gepflegte Clips, gilt das bisherige Standardvideo. Die schmale 9:16-Kachel hat dieselbe Höhe wie die benachbarten Eventkarten und zeigt das Video vollständig. Beim Wischen scrollt sie mit den Events weg. Die Desktop-Hochformatkachel bleibt ab 1280 Pixeln sichtbar. Videos laden ihre MP4-Quelle erst bei sichtbarer Wiedergabe; außerhalb des sichtbaren Bereichs wird die Quelle entfernt. „Daten sparen“ und „Bewegung reduzieren“ verhindern automatisches Laden und Abspielen, erlauben aber den ausdrücklichen Start per Play-Taste.
 
 Bei aktivierter Systemeinstellung „Bewegung reduzieren“ starten diese Videos und der Highlight-Slider ohne automatische Bewegung. Eine ausdrücklich gewählte Pause bleibt auch nach weiterer Bedienung erhalten. Der Slider hat eine eigene Pause-Taste; mit der Taste `S` lässt sich das sichtbare Suchfeld fokussieren.
 
@@ -726,10 +773,11 @@ Mit der aktuellen Struktur gibt es vier übliche Betriebsmodi:
 
 Für Sentry gilt zusätzlich:
 
-- die Laufzeit-App liest die `dsn` aus `config/credentials.yml.enc`
+- die Laufzeit-App liest die DSN aus `config/credentials.yml.enc` und meldet Produktionsfehler an das Sentry-Projekt `sks-russ/stuttgart-live`
+- die App erstellt vor dem Versand ein Fehlerereignis aus einer erlaubten Fehlerklasse und gegebenenfalls einer Stelle im Anwendungscode. Request-Daten, ursprüngliche Fehlermeldungen und Benutzerinformationen werden verworfen. Strukturierte Logs und Traces bleiben in Sentry deaktiviert.
 - der Produktions-Container bekommt `SENTRY_ENVIRONMENT=production`
 - der Produktions-Deploy setzt `SENTRY_RELEASE` automatisch auf die deployte Git-SHA
-- nach erfolgreichem GitHub-Deploy meldet der Workflow denselben Release per `sentry-cli` an Sentry und verknüpft automatisch die Commits
+- nach erfolgreichem GitHub-Deploy meldet der Workflow Git-SHA und Deployment-Umgebung per `sentry-cli` an Sentry. Die Commit-Historie und die Daten der Commit-Autoren werden dabei nicht übertragen.
 - der aktive Uptime-Monitor prüft jede Minute `https://stuttgart-live.de/up` in der Umgebung `production`; abgeschaltete Testdomains gehören nicht in diese Verfügbarkeitsprüfung
 
 Wenn du lokal sowohl entwickelst als auch Hetzner-Infrastruktur steuerst und manuell nach Produktion deployen willst, reicht aktuell in `.env` in der Regel:
@@ -762,6 +810,10 @@ mise exec -- bin/ci
 ```
 
 `bin/ci` bündelt Setup, Linting, Security-Checks, die Node-Regressionstests unter `test/javascript/` einschließlich Messparser sowie Rails- und Seed-Tests. Browserharnesses unter `test/browser/` werden gezielt separat ausgeführt, da sie einen vorbereiteten lokalen App-Datenbestand benötigen. Die Rails-Tests laufen dort mit aktiviertem Bullet, damit N+1-Queries den Lauf fehlschlagen lassen. Vor einem Push sollte dieser Lauf grün sein.
+
+Bei Updates von JavaScript-Bibliotheken müssen `yarn.lock` (Installation und App-Build) und `bun.lock` (Sicherheitsprüfung) dieselben korrigierten Versionen enthalten. Anschließend mit `yarn install --frozen-lockfile` installieren und den vollständigen `bin/ci`-Lauf ausführen, damit die tatsächlich verwendeten Bibliotheken und der Sicherheitscheck zusammenpassen. Beim Texteditor Trix ist außerdem dessen eigenes Update nötig, da er DOMPurify bereits mitliefert.
+
+Die Hetzner-Tests nutzen ein temporäres Benutzerverzeichnis für ihre Test-Schlüssel. Dabei übernehmen sie den tatsächlich verwendeten mise-Datenpfad und die Ruby-Version des Testprozesses, sodass auch auf macOS die Projektversion verwendet wird. Zusätzliche Umgebungsvariablen sind für den regulären Prüflauf nicht erforderlich.
 
 Für reine Designänderungen auf Kathis lokalem Rechner ohne Docker gibt es einen ausdrücklich gewählten Prüfmodus:
 
@@ -822,6 +874,8 @@ LIMIT=5 EVENT_SLUGS=mein-event mise exec -- bin/rails public_images:backfill
 ```
 
 Der Standard ist ein Dry-run ohne Downloads oder Jobs. `LIMIT` muss zwischen 1 und 100 liegen und begrenzt die Anzahl eingereihter Datensätze; optional schränken kommagetrennte `EVENT_SLUGS` oder `EVENT_IDS` die Auswahl ein. Nur veröffentlichte Events ab heute sind zugelassen. Für eine freigegebene Auswahl denselben Aufruf ausdrücklich um `DRY_RUN=false` ergänzen; die Arbeit läuft anschließend asynchron über den Worker. Zunächst wenige repräsentative Events vorbereiten, Queue, CPU, RAM, Antwortzeiten und Bilddateigrößen prüfen und erst danach den nächsten kleinen Lauf einreihen. Mehrere Backfill-Aufrufe umgehen den gemeinsamen Arbeitslock nicht. Es gibt keinen Fortschrittscursor für aufeinanderfolgende Aufrufe: Ohne gezielt wechselnde `EVENT_IDS` oder `EVENT_SLUGS` kann derselbe Anfang der Auswahl erneut eingereiht werden. Die nächste kleine Auswahl deshalb ausdrücklich angeben und erledigte Events selbst nachhalten. Presseexport und Backend-Renderer behalten ihre bestehenden synchronen Schnittstellen.
+
+Auf öffentlichen Seiten mit dem neuen Header steht der Backend-Menübutton für angemeldete Nutzer direkt in der Kopfzeile: auf dem Desktop vor „Alles aus Stuttgart“, mobil zwischen Logo und Suche. Das Menü bietet weiterhin die zur Benutzerrolle passenden Einträge.
 
 Öffentliche Seiten und Backend/Auth behalten getrennte CSS- und JavaScript-Einstiege. `frontend.css` enthält die gemeinsamen Basisstile und die öffentlichen Seitenstile, sodass öffentliche Seiten nur eine blockierende CSS-Datei anfordern. Backend und Login verwenden weiterhin `shared.css` und `backend.css`. Oswald und Archivo Narrow kommen als lokale WOFF2-Dateien aus der Asset-Pipeline; es werden keine externen Schrift-CDNs geladen. Die TTF-Dateien bleiben für serverseitige Renderjobs im Image.
 
@@ -994,7 +1048,7 @@ Für manuelle Produktions-Kommandos brauchst du lokal:
 Für lokale Sentry-Release-Meldungen zusätzlich:
 
 - `SENTRY_AUTH_TOKEN` in `.env` oder in der Shell
-- optional `SENTRY_ORG` und `SENTRY_PROJECT`; Default im Repo ist aktuell `self-employed-gi` und `stuttgart-live`
+- optional `SENTRY_ORG` und `SENTRY_PROJECT` zum Überschreiben der Standardwerte `sks-russ` und `stuttgart-live`
 
 Der aktuell konfigurierte Zielhost ist `46.225.224.194`.
 
@@ -1020,6 +1074,8 @@ Pull Requests und `main` durchlaufen die vollständigen Prüfungen mit
 `mise exec -- bin/ci`. Meldet ein Abhängigkeitsaudit eine verwundbare Bibliothek,
 aktualisiere sie gezielt, übernimm das zugehörige Lockfile und führe die vollständige
 CI erneut aus.
+Vor einem lokalen Release-Check aktualisiert `mise exec -- bundle exec bundler-audit check --update`
+die Sicherheitsdatenbank, damit neue Meldungen auch lokal berücksichtigt werden.
 
 Bei einem Push auf `main` baut ein zweiter Job parallel
 das Image mit dem SHA-Tag dieses Commits und hält dessen Digest im Artefakt
@@ -1028,6 +1084,10 @@ das Image mit dem SHA-Tag dieses Commits und hält dessen Digest im Artefakt
 das Image aus demselben CI-Lauf und prüft reale nginx-HTTP-Antworten, bevor
 Staging-Secrets bereitgestellt werden. Die reguläre PR-CI veröffentlicht kein
 Image; es gibt keinen `latest`-Tag als Freigabegrundlage.
+
+Der HTTPS-Smoke-Test am laufenden Staging prüft per `HEAD` die erste Medien-URL,
+deren Pfad mit `/media/` beginnt. Diese URL muss auf eine der beiden
+Staging-Domains zeigen.
 
 Für eine Vorschau vor dem Merge öffnest du **Actions → Deploy PR Staging → Run
 workflow**, lässt den Branch auf **main** und gibst die PR-Nummer ohne `#` ein.
@@ -1138,8 +1198,13 @@ benannten Secrets verwendet:
 
 Das Production-Environment verwendet weiterhin `RAILS_MASTER_KEY`, `DB_PASSWORD`,
 `MEDIA_PROXY_SECRET`, `KAMAL_SSH_PRIVATE_KEY` und `KAMAL_REGISTRY_PULL_PASSWORD`.
-Sentry ist optional; bei gesetztem `SENTRY_AUTH_TOKEN` werden `SENTRY_ORG` und
-`SENTRY_PROJECT` verwendet. Meldungen nennen das tatsächliche Deployment-Ziel.
+Sentry ist optional. Bei gesetztem `SENTRY_AUTH_TOKEN` verwendet die Meldung
+`SENTRY_ORG` und `SENTRY_PROJECT` und nennt das tatsächliche Deployment-Ziel.
+GitHub Actions installiert bei Bedarf `sentry-cli` 3.8.3 für die bestehenden
+Release-Kommandos.
+Der Produktionsworkflow meldet den Release nach Freigabe der gemeinsamen
+Host-Sperre. Schlägt die Meldung fehl, erscheint eine Warnung mit der
+ausgerollten Git-SHA im Actions-Log und der Produktionslauf bleibt erfolgreich.
 Der Ruby-Pin wird in CI und Deploy über mise gelesen. Domain, Server-IP und
 SSH-Host-Key kommen aus den versionierten Zielprofilen.
 
@@ -1168,7 +1233,7 @@ Für die Kompatibilitätsprobe wird nur das Schema des produktiven Peers mit des
 bestehender Datenbankrolle schreibgeschützt gelesen; Produktionszeilen und
 Produktionsschlüssel werden nicht exportiert. Die Daten stammen aus Staging und
 werden beim Export erneut maskiert. Eine kurzlebige Docker-Umgebung ohne externes
-Netzwerk lädt die passenden Schemata und Daten in PostgreSQL 16 und prüft beide
+Netzwerk lädt die passenden Schemata und Daten in PostgreSQL 19 und prüft beide
 konkreten Images einschließlich gemeinsamer Anmeldung. Alle drei Images werden
 in einem gemeinsamen Archiv übertragen, sodass gemeinsame Dateischichten nur
 einmal übertragen werden. Jede Image-Identität wird anschließend einzeln geprüft.
@@ -1213,15 +1278,23 @@ Status und Logs:
 bin/kamal details -d hetzner
 bin/kamal app containers -d hetzner
 bin/kamal app version -d hetzner
-bin/kamal app logs -f -d hetzner -r web
-bin/kamal app logs -f -d hetzner -r job
-bin/kamal app logs --since 15m -d hetzner -r web
-bin/kamal app logs --since 30m --grep ERROR -d hetzner -r job
 ```
 
-Der Produktions-Logpfad für App und Jobs ist bewusst zentral über Docker/Kamal organisiert. Rails schreibt in Production nach `STDOUT`, daher sind `bin/kamal app logs ...` und auf dem Host `docker logs ...` die primären Werkzeuge auch für Import- und LLM-Läufe.
+Rails protokolliert Fehler in Web- und Job-Containern mit Schweregrad und
+zugelassener Fehlerklasse. Anfrageinhalte, freie Fehlermeldungen und
+Benutzerangaben werden vor der Ausgabe verworfen. Neue Login-Ereignisse
+enthalten nur das Ergebnis. Stündliche Jobs entfernen alte Einträge aus
+`login_attempts` und alte Fehlerdetails aus Solid Queue ab sechs Tagen.
+Fehlgeschlagene Jobs können weiterhin erneut gestartet werden.
 
-Es gibt in Produktion absichtlich keinen separaten persistenten App-Dateilog unter `log/production.log` oder `log/importers.log`. Sentry ergänzt bei konfigurierten Zugangsdaten Fehlererfassung und Alerting; die zentralen Laufzeit-Logs bleiben für die Diagnose erforderlich.
+Die nginx-Zugriffslogs enthalten technische Zeitmessungen und Routenmuster.
+Die gefilterten Containerlogs beider Apps und des gemeinsamen Proxys werden
+über das [Websitejournal](infra/ansible/README.md#logaufbewahrung-für-beide-websites)
+abgerufen. Das Journal bleibt auf der Systemplatte über Neustarts hinweg
+abrufbar. Seine Einträge werden stündlich ab sechs Tagen gelöscht.
+
+Als Host-Administrator liest du die letzten Einträge mit
+`sudo journalctl --namespace=live-web --since '15 min ago'`.
 
 Anfragen mit widersprüchlichen Client-IP-Headern werden mit der öffentlichen Fehlerseite und HTTP 400 abgewiesen. Die Rails-Prüfung auf IP-Spoofing bleibt dabei aktiv; ungültige Header erreichen weder Anmeldung noch reguläre Seitenverarbeitung.
 
@@ -1268,7 +1341,9 @@ sudo journalctl -u docker -n 200 --no-pager
 
 ### Datenbank und Uploads
 
-PostgreSQL läuft direkt auf dem Host, nicht in einem separaten Container. Die App nutzt diese Datenbanken:
+PostgreSQL 19 läuft direkt auf dem gemeinsamen Host für Produktion und Staging.
+Der [Betriebsablauf für PostgreSQL](infra/ansible/README.md#postgresql-19-auf-ubuntu-2404)
+beschreibt die Paketquelle und den Wechsel der Hauptversion. Die App nutzt in Produktion folgende Datenbanken:
 
 - `stuttgart_live_de_production`
 - `stuttgart_live_de_production_cache`
@@ -1276,7 +1351,7 @@ PostgreSQL läuft direkt auf dem Host, nicht in einem separaten Container. Die A
 - `stuttgart_live_de_production_cable`
 
 Automatische Bibliotheksupdates dürfen PostgreSQL nicht ungeplant neu starten:
-Die Ansible-Base-Rolle stellt deshalb den Neustart von `postgresql@16-main.service`
+Die Ansible-Base-Rolle stellt deshalb den Neustart von `postgresql@19-main.service`
 durch `needrestart` gezielt zurück. Updates werden weiterhin installiert; ein
 ausstehender PostgreSQL-Neustart muss anschließend in einem abgestimmten
 Wartungsfenster für alle Apps auf dem Host nachgeholt werden. Anwendung und
@@ -1434,7 +1509,6 @@ Danach die App wieder starten und prüfen:
 ```bash
 bin/hetzner-check
 bin/kamal app start -d hetzner --version <VERSION>
-bin/kamal app logs --since 5m -d hetzner
 curl -I https://stuttgart-live.de
 ```
 
@@ -1487,7 +1561,6 @@ bin/kamal app exec -d hetzner -- bin/rails db:schema:load db:seed
 ```bash
 bin/hetzner-check
 bin/kamal app start -d hetzner --version <VERSION>
-bin/kamal app logs --since 5m -d hetzner
 curl -I https://stuttgart-live.de
 ```
 
@@ -1498,7 +1571,7 @@ curl -I https://stuttgart-live.de
 Für die meisten Störungen reicht diese Reihenfolge:
 
 1. `bin/kamal details -d hetzner` prüfen
-2. `bin/kamal app logs --since 15m -d hetzner` ansehen
+2. Als Host-Administrator `sudo journalctl --namespace=live-web --since '15 min ago'` ansehen
 3. bei App-Fehlern per `bin/kamal app exec --interactive --reuse "bin/rails console" -d hetzner` in die Konsole
 4. bei Host-Problemen per SSH `docker ps` und `systemctl status docker` prüfen
 5. einen weiterhin gültigen, schema-kompatiblen Staging-Nachweis für die gewünschte Version über `Deploy Production` freigeben
@@ -1625,12 +1698,13 @@ HTTP 308 auf den festen HTTPS-Host aus `APP_HOST`; Pfad und Suchparameter bleibe
 erhalten. Fremde Hosts werden abgewiesen. Die bisherige Produktionsdomain und ihre
 Medien-Signierschlüssel bleiben bis zur geplanten Umschaltung erhalten.
 
-Nach jedem Image-Build ist der HTTP-Test verpflichtend:
-`APP_IMAGE=<gebautes-image> mise exec -- ruby test/ops/nginx_runtime_check.rb`.
-Er startet ausschließlich isolierte Testcontainer mit synthetischen Dateien und
+Nach jedem Image-Build muss die Laufzeitprüfung mit
+`APP_IMAGE=<gebautes-image> mise exec -- ruby test/ops/nginx_runtime_check.rb`
+bestehen. Sie startet isolierte Testcontainer mit synthetischen Daten und
 prüft Weiterleitungen, Zugriffsschutz sowie beide Medien-Signaturverfahren.
-Außerdem prüft er das von Kamal benötigte `service`-Label, das der Dockerfile
-auch für direkte Docker- und GitHub-Action-Builds im fertigen Image setzt.
+Sie prüft auch das von Kamal benötigte `service`-Label und ruft `bin/jobs --help`
+sowie `bin/rails server --help` auf, um Fehler beim Laden der Gems vor dem
+Deployment zu erkennen.
 
 Alle Deployments beider Projekte und Umgebungen müssen dieselbe Sperre auf dem
 Hetzner-Host halten. Der Wrapper `mise exec -- script/ops/deploy_with_lock --host
@@ -1708,7 +1782,7 @@ für die geschützte Diagnose; anschließend manuell entfernen. Das ersetzt kein
 Produktionssicherung und deren Wiederherstellungsprobe.
 
 Die Sanitizer-Tests laden vollständige Schemata mit echten Fremdschlüsseln in
-isolierte PostgreSQL-16.15-Container. Deshalb benötigt auch `bin/ci` eine laufende
+isolierte PostgreSQL-19.0-Container. Deshalb benötigt auch `bin/ci` eine laufende
 Docker-Engine; es gibt für diese Prüfungen keinen stillen Skip.
 
 

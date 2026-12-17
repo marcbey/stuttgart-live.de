@@ -542,7 +542,7 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h2", text: "Stuttgart im Mix"
-    assert_select ".design-preview-card--lane-video video[src*='mamma-mia-highlight']:not([autoplay])", count: 1
+    assert_select ".design-preview-card--lane-video video[data-video-sound-src-value*='mamma-mia-highlight']:not([autoplay]):not([src])", count: 1
     assert_select ".design-preview-card--lane-video video[muted]", count: 1
     assert_select ".design-preview-card--lane-video button[aria-label='Ton einschalten']", count: 1
     assert_select ".design-preview-card-title", text: @published_event.artist_name
@@ -1168,10 +1168,10 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".event-series-badge", count: 0
   end
 
-  test "index keeps the event series badge on deduplicated teaser lane representatives" do
+  test "index keeps the series badge and editorial card date linking to the first appointment" do
     create_homepage_genre_snapshot(lane_slugs: [ "rock-alternative" ])
 
-    series = EventSeries.create!(origin: "manual", name: "Viva la Vida")
+    series = EventSeries.create!(origin: "manual", name: "Viva la Vida", card_date_override: "23.–24.04.26")
     earlier_event = Event.create!(
       slug: "dedup-series-earlier-visible",
       source_fingerprint: "test::public::dedup-series::earlier",
@@ -1208,11 +1208,27 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
 
-    get homepage_lane_events_url(lane: "genre:rock-alternative", filter: "all")
+    get homepage_lane_events_url(lane: "genre:rock-alternative", filter: "all", mode: "design_cards")
 
     assert_response :success
     assert_includes response.body, earlier_event.artist_name
-    assert_select ".event-series-badge", minimum: 1
+    assert_select ".design-preview-card-series-pill", minimum: 1
+    assert_select "a.design-preview-card-link[href*=?]", event_path(earlier_event.slug) do
+      assert_select ".design-preview-card-date", text: "23.–24.04.26"
+    end
+    assert_select "a.design-preview-card-link[href*=?]", event_path(later_event.slug), count: 0
+
+    get event_url(earlier_event.slug)
+    assert_response :success
+    assert_includes response.body, "23.04.2026"
+
+    travel_to later_event.start_at.beginning_of_day + 12.hours
+    get homepage_lane_events_url(lane: "genre:rock-alternative", filter: "all", mode: "design_cards")
+    assert_response :success
+    assert_select "a.design-preview-card-link[href*=?]", event_path(later_event.slug) do
+      assert_select ".design-preview-card-date", text: "23.–24.04.26"
+    end
+    assert_select "a.design-preview-card-link[href*=?]", event_path(earlier_event.slug), count: 0
   end
 
   test "index renders event series pills in list view rows" do
@@ -1356,7 +1372,8 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     get events_url(filter: "all")
 
     assert_response :success
-    assert_select ".app-nav-backend-menu[data-controller='backend-nav-menu']", count: 1
+    assert_select ".design-preview-topbar .public-backend-header .app-nav-backend-menu[data-controller='backend-nav-menu']", count: 1
+    assert_select ".public-backend-float .app-nav-backend-menu", count: 0
     assert_select ".app-nav-backend-toggle[aria-controls='app-nav-backend-menu']", text: /Backend/
     assert_select "#app-nav-backend-menu .app-nav-link", text: "Events"
     assert_select "#app-nav-backend-menu .app-nav-link", text: "Präsentatoren"
@@ -2174,7 +2191,7 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".design-preview-card-title", text: video_event.artist_name, count: 0
-    assert_select ".design-preview-card--lane-video video[src=?]", rails_storage_proxy_path(video_event.highlight_landscape_video_file, only_path: true)
+    assert_select ".design-preview-card--lane-video video[data-video-sound-src-value=?]", rails_storage_proxy_path(video_event.highlight_landscape_video_file, only_path: true)
     assert_select ".design-preview-card--lane-video a[href=?]", event_path(video_event.slug)
   end
 
@@ -2194,11 +2211,11 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
 
     get events_url
     assert_response :success
-    assert_select ".homepage-highlight-video[data-video-sound-src-value*='lea-portrait']", count: 1
+    assert_select ".design-preview-highlight-video-card .homepage-highlight-video[data-video-sound-src-value*='lea-portrait']", count: 1
 
     get homepage_section_events_url(section: "stuttgart_mix")
     assert_response :success
-    assert_select ".design-preview-card--lane-video video[src*='mamma-mia-highlight']", count: 1
+    assert_select ".design-preview-card--lane-video video[data-video-sound-src-value*='mamma-mia-highlight']", count: 1
   end
 
   test "homepage highlight video uses stable storage proxy path" do
@@ -2218,9 +2235,9 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     get events_url
 
     assert_response :success
-    assert_select ".homepage-highlight-video[data-video-sound-src-value*='lea-portrait'][muted]:not([autoplay])", count: 1
-    assert_select ".homepage-highlight-video[poster*='lea-portrait-poster']", count: 1
-    assert_select ".homepage-highlight-video-card button[aria-label='Ton einschalten']", count: 1
+    assert_select ".design-preview-highlight-video-card .homepage-highlight-video[data-video-sound-src-value*='lea-portrait'][muted]:not([autoplay])", count: 1
+    assert_select ".design-preview-highlight-video-card .homepage-highlight-video[poster*='lea-portrait-poster']", count: 1
+    assert_select ".design-preview-highlight-video-card button[aria-label='Ton einschalten']", count: 1
 
     event.highlight_video_file.attach(
       io: StringIO.new("fake video content"),
@@ -3366,7 +3383,7 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".event-card-copy h2", text: final_event.artist_name
   end
 
-  test "index orders tagestipp lane chronologically including reservix" do
+  test "index puts todays highlights first and paginates remaining tagestipps chronologically" do
     today_start = Time.zone.now.change(hour: 20, min: 0, sec: 0)
 
     sks_today_event = Event.create!(
@@ -3381,6 +3398,20 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
       published_at: 1.day.ago,
       primary_source: "eventim",
       promoter_id: AppSetting.sks_promoter_ids.first,
+      source_snapshot: {}
+    )
+
+    highlighted_today_event = Event.create!(
+      slug: "tagestipp-highlighted-today-event",
+      source_fingerprint: "test::homepage::tagestipp::highlighted",
+      title: "Highlighted Spotlight Event",
+      artist_name: "Highlighted Today Artist",
+      start_at: today_start + 1.hour,
+      venue: "Highlight Venue",
+      city: "Stuttgart",
+      status: "published",
+      published_at: 1.day.ago,
+      highlighted: true,
       source_snapshot: {}
     )
 
@@ -3467,11 +3498,10 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     names = tagestipp_section.css(".design-preview-card-title").map { |title| title.text.squish }
 
     assert_equal Public::EventsController::HOME_DESIGN_LANE_LIMIT, names.size
-    assert_equal (3..9).to_a.reverse.map { |index| "Tagestipp Filler Artist #{index}" }, names
+    assert_equal [ highlighted_today_event.artist_name, sks_today_event.artist_name ] + (5..9).to_a.reverse.map { |index| "Tagestipp Filler Artist #{index}" }, names
     assert_not_includes names, today_event.artist_name
     assert_not_includes names, late_today_event.artist_name
     assert_not_includes names, reservix_today_event.artist_name
-    assert_not_includes names, sks_today_event.artist_name
     assert_not_includes names, tomorrow_event.artist_name
 
     get homepage_lane_events_url(lane: "tagestipp", mode: "cards", filter: "all")
@@ -3480,11 +3510,10 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     names = card_title_texts(Nokogiri::HTML.parse(response.body))
 
     assert_equal 10, names.size
-    assert_equal (0..9).to_a.reverse.map { |index| "Tagestipp Filler Artist #{index}" }, names
+    assert_equal [ highlighted_today_event.artist_name, sks_today_event.artist_name ] + (2..9).to_a.reverse.map { |index| "Tagestipp Filler Artist #{index}" }, names
     assert_not_includes names, today_event.artist_name
     assert_not_includes names, late_today_event.artist_name
     assert_not_includes names, reservix_today_event.artist_name
-    assert_not_includes names, sks_today_event.artist_name
     assert_not_includes names, tomorrow_event.artist_name
 
     next_cursor = response.headers["X-Homepage-Lane-Next-Cursor"]
@@ -3492,10 +3521,23 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, today_event.artist_name
-    assert_includes response.body, sks_today_event.artist_name
+    assert_not_includes response.body, sks_today_event.artist_name
+    assert_not_includes response.body, highlighted_today_event.artist_name
+    assert_equal [ "Tagestipp Filler Artist 1", "Tagestipp Filler Artist 0", today_event.artist_name, reservix_today_event.artist_name, late_today_event.artist_name ], card_title_texts(Nokogiri::HTML.parse(response.body))
+    assert_empty response.headers["X-Homepage-Lane-Next-Cursor"]
     assert_includes response.body, late_today_event.artist_name
     assert_includes response.body, reservix_today_event.artist_name
     assert_not_includes response.body, tomorrow_event.artist_name
+
+    cursor = nil
+    [ highlighted_today_event.artist_name, sks_today_event.artist_name, "Tagestipp Filler Artist 9" ].each do |expected_artist|
+      get homepage_lane_events_url(lane: "tagestipp", per_page: 1, cursor: cursor, mode: "cards", filter: "all")
+
+      assert_response :success
+      assert_equal [ expected_artist ], card_title_texts(Nokogiri::HTML.parse(response.body))
+      cursor = response.headers["X-Homepage-Lane-Next-Cursor"]
+      assert_predicate cursor, :present?
+    end
   end
 
   test "tagestipp hides event series badge when only today remains" do
@@ -3758,8 +3800,13 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".event-listing-status-pill", text: "Ausverkauft", minimum: 1
-    assert_select ".event-listing-status-pill", text: "Abgesagt", minimum: 1
+    assert_select ".event-listing-status-pill", text: "Abgesagt", count: 0
     assert_select ".event-sold-out-ribbon", count: 0
+
+    get homepage_lane_events_url(lane: "all_stuttgart", mode: "rows", filter: "all")
+
+    assert_response :success
+    assert_select ".event-listing-status-pill", text: "Abgesagt", minimum: 1
   end
 
   test "index redirects old search links to the dedicated search page" do
@@ -5340,7 +5387,9 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".design-detail-preview-location .design-detail-preview-vvs", count: 2
+    assert_select "details.design-detail-preview-vvs:not([open]) > summary.design-detail-preview-vvs-button", count: 2
     assert_select ".design-detail-preview-vvs-logo[alt='VVS']", count: 2
+    assert_select ".design-detail-preview-vvs-popover a[href='https://www.vvs.de/tickets-und-abos/kombiticket'][target='_blank']", count: 2
     assert_select ".design-detail-preview-vvs-popover h3", text: /VVS Kombiticket/i
     assert_select ".design-detail-preview-vvs-popover", text: /Gilt für die An- und Abreise/
     assert_select ".design-detail-preview-vvs-popover", text: /Ob dein Ticket als VVS-Ticket gültig ist/
@@ -6449,7 +6498,7 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "target=\"card_event_#{@published_event.id}\""
   end
 
-  test "show prefers editorial hero and renders hero rotator with slider images" do
+  test "show renders only published slider images and keeps the editorial image for cards" do
     hero_image = create_event_image(
       event: @published_event,
       purpose: EventImage::PURPOSE_DETAIL_HERO,
@@ -6462,13 +6511,19 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
       alt_text: "Slider Alt",
       sub_text: "Slider Subline"
     )
+    second_slider_image = create_event_image(
+      event: @published_event,
+      purpose: EventImage::PURPOSE_SLIDER,
+      alt_text: "Second Slider Alt",
+      sub_text: "Second Slider Credit"
+    )
     @published_event.update!(publish_slider_images_on_stuttgart_live: true)
 
     get event_url(@published_event.slug)
 
     assert_response :success
     assert_includes response.body, @published_event.artist_name
-    assert_includes response.body, "© Foto Max Mustermann"
+    assert_select ".design-detail-preview-image-credit", text: "© Foto Max Mustermann", count: 0
     assert_includes response.body, "© Slider Subline"
     assert_select ".event-detail-image-figure-rotator[data-controller='hero-rotator lightbox'][data-hero-rotator-delay-value='3000']", count: 1
     assert_select ".event-detail-image-stage-shell.highlights-slider-viewport", count: 1
@@ -6484,12 +6539,20 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".event-detail-image-dot", count: 2
     assert_select ".event-detail-slider", count: 0
     assert_select ".event-lightbox", count: 1
-    assert_includes response.body, rails_storage_proxy_path(PublicImages::Representation.ready(hero_image.file), only_path: true)
+    assert_select ".design-detail-preview-image-slide img" do |images|
+      expected_sources = [ slider_image, second_slider_image ].map do |image|
+        rails_storage_proxy_path(PublicImages::Representation.ready(image.file, size: :banner_desktop), only_path: true)
+      end
+      assert_equal expected_sources, images.map { |image| image["src"] }
+    end
+    assert_equal hero_image, @published_event.reload.image_for(slot: :grid_default, breakpoint: :desktop)
+    assert_equal hero_image, @published_event.image_for(slot: :grid_default, breakpoint: :mobile)
+    assert_includes response.body, rails_storage_proxy_path(PublicImages::Representation.ready(second_slider_image.file, size: :banner_desktop), only_path: true)
     assert_includes response.body, rails_storage_proxy_path(PublicImages::Representation.ready(slider_image.file, size: :banner_desktop), only_path: true)
     refute_includes response.body, "/rails/active_storage/blobs/redirect/"
   end
 
-  test "show appends published press images to the design detail image slider" do
+  test "show uses a single published slider image without adding the event image" do
     hero_image = create_event_image(
       event: @published_event,
       purpose: EventImage::PURPOSE_DETAIL_HERO,
@@ -6507,12 +6570,15 @@ class Public::EventsControllerTest < ActionDispatch::IntegrationTest
     get event_url(@published_event.slug)
 
     assert_response :success
-    assert_select ".design-detail-preview-image-slide", count: 2
-    assert_select ".design-detail-preview-image-dot", count: 2
-    assert_select ".design-detail-preview-image-arrow", count: 2
-    assert_includes response.body, "Foto Max Mustermann"
+    assert_select ".design-detail-preview-image-slide", count: 1
+    assert_select ".design-detail-preview-image-dot", count: 0
+    assert_select ".design-detail-preview-image-arrow", count: 0
+    assert_select ".design-detail-preview-image-credit", text: "© Foto Max Mustermann", count: 0
     assert_includes response.body, "Slider Subline"
-    assert_includes response.body, rails_storage_proxy_path(PublicImages::Representation.ready(hero_image.file, size: :banner_desktop), only_path: true)
+    assert_select ".design-detail-preview-image-slide img", count: 1 do |images|
+      assert_equal "Slider Alt", images.first["alt"]
+      assert_not_equal rails_storage_proxy_path(PublicImages::Representation.ready(hero_image.file, size: :banner_desktop), only_path: true), images.first["src"]
+    end
     assert_includes response.body, rails_storage_proxy_path(PublicImages::Representation.ready(slider_image.file, size: :banner_desktop), only_path: true)
   end
 

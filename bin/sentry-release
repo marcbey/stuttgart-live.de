@@ -7,7 +7,7 @@ DEFAULT_ENVIRONMENT="${APP_ENVIRONMENT:-production}"
 if [[ "$DEFAULT_ENVIRONMENT" == staging && -z "${SENTRY_ENVIRONMENT:-}" ]]; then
   export SENTRY_ENVIRONMENT=staging
 fi
-DEFAULT_ORG="self-employed-gi"
+DEFAULT_ORG="sks-russ"
 DEFAULT_PROJECT="stuttgart-live"
 
 SENTRY_RELEASE_VALUE="${SENTRY_RELEASE:-}"
@@ -25,7 +25,7 @@ Nutzung:
 Optionen:
   --release VALUE         Release-ID, Default: aktuelle Git-SHA
   --environment VALUE     Environment, Default: production
-  --org VALUE             Sentry-Organisation, Default: self-employed-gi
+  --org VALUE             Sentry-Organisation, Default: sks-russ
   --project VALUE         Sentry-Projekt, Default: stuttgart-live
   --dotenv PATH           Pfad zur .env-Datei, Default: .env im Repo
   -h, --help              Diese Hilfe anzeigen
@@ -130,11 +130,6 @@ if ! sentry-cli releases info "$SENTRY_RELEASE" >/dev/null 2>&1; then
   sentry-cli releases new "$SENTRY_RELEASE"
 fi
 
-if [[ -n "${SENTRY_COMMIT_REFERENCE:-}" ]]; then
-  sentry-cli releases set-commits --commit "$SENTRY_COMMIT_REFERENCE" "$SENTRY_RELEASE"
-else
-  sentry-cli releases set-commits --auto "$SENTRY_RELEASE"
-fi
 sentry-cli releases finalize "$SENTRY_RELEASE"
 sentry-cli releases deploys "$SENTRY_RELEASE" new -e "$SENTRY_ENVIRONMENT"
 

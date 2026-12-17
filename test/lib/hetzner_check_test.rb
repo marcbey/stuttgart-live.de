@@ -33,6 +33,9 @@ class HetznerCheckTest < ActiveSupport::TestCase
   end
 
   def with_check_root
+    mise_diagnostics, = Open3.capture2("mise", "doctor", "--json")
+    mise_data_dir = JSON.parse(mise_diagnostics).fetch("dirs").fetch("data")
+
     Dir.mktmpdir do |dir|
       root = Pathname.new(dir)
       %w[bin app/lib config/credentials .kamal .ssh].each { |name| FileUtils.mkdir_p(root.join(name)) }
@@ -43,7 +46,12 @@ class HetznerCheckTest < ActiveSupport::TestCase
       File.write(root.join(".ssh/stgt-live-hetzner-github"), "fixture")
       names = File.read(Rails.root.join(".kamal/secrets.staging.example")).lines.filter_map { |line| line[/^([A-Z_]+)=/, 1] }
       FileUtils.cp(Rails.root.join(".kamal/secrets.staging.example"), root.join(".kamal/secrets.staging"))
-      env = names.index_with { "stage-secret-value" }.merge("HOME" => root.to_s, "SENTRY_RELEASE" => "test-release")
+      env = names.index_with { "stage-secret-value" }.merge(
+        "HOME" => root.to_s,
+        "SENTRY_RELEASE" => "test-release",
+        "MISE_DATA_DIR" => mise_data_dir,
+        "MISE_RUBY_VERSION" => RUBY_VERSION
+      )
       yield root, env
     end
   end

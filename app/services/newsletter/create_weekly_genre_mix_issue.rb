@@ -48,18 +48,13 @@ module Newsletter
 
     def default_intro
       <<~TEXT.strip
-        unsere Event-Highlights der Woche, passend zu deinen Interessen und handverlesen statt wahllos zusammengestellt.
-        Regelmäßig frisch. Persönlich für dich ♥
+        unsere Event-Highlights der Woche, handverlesen statt wahllos zusammengestellt.
+        Regelmäßig frisch. Persönlich für dich. ♥
       TEXT
     end
 
     def default_team_tip_text
-      <<~TEXT.squish
-        Mein ganz persönlicher Tipp für euch: Lorem ipsum dolor sit amet,
-        consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt
-        ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos
-        et accusam et justo duo dolores et ea rebum.
-      TEXT
+      "Mein ganz persönlicher Tipp für euch:"
     end
 
     def add_genre_events(issue)

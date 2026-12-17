@@ -118,6 +118,34 @@ class Public::Events::ShowPresenterTest < ActiveSupport::TestCase
     assert_equal [ { label: "Published", css_class: "status-badge-published" } ], presenter.visibility_badges
   end
 
+  test "meta descriptions use readable text from HTML without changing the event copy" do
+    copy = "<div>Mia &amp; <strong>Band</strong></div><p>Live in Stuttgart.<br>Einlass&nbsp;ab 19 Uhr.</p><script>hidden()</script><style>.hidden{}</style>"
+    event = build_event(artist_name: "Mia", title: "Live", event_info: copy)
+    presenter = build_presenter(event)
+
+    assert_equal "Mia & Band Live in Stuttgart. Einlass ab 19 Uhr.", presenter.meta_description
+    assert_equal copy, event.event_info
+  end
+
+  test "meta descriptions truncate visible text after removing HTML" do
+    event = build_event(event_info: "<div>#{'<strong>Musik</strong> ' * 40}</div>")
+
+    assert_equal (("Musik " * 40).strip.truncate(160)), build_presenter(event).meta_description
+  end
+
+  test "meta descriptions separate text before block elements" do
+    event = build_event(event_info: "Intro<div>Weitere Infos<p>Zum Konzert</p></div>")
+
+    assert_equal "Intro Weitere Infos Zum Konzert", build_presenter(event).meta_description
+  end
+
+  test "empty HTML descriptions fall back to readable venue text" do
+    event = build_event(event_info: "<div><br></div>", venue: "Test Venue")
+    event.venue_record.description = "<p>Konzerte &amp; Kultur</p>"
+
+    assert_equal "Konzerte & Kultur", build_presenter(event).meta_description
+  end
+
   test "back path points to search results when the event was opened from search" do
     event = build_event(
       artist_name: "Band",
@@ -170,14 +198,13 @@ class Public::Events::ShowPresenterTest < ActiveSupport::TestCase
     assert_equal "/slide-1.jpg", presenter.slider_items.first.source
     assert_equal "Slide 1 Alt", presenter.slider_items.first.alt_text
     assert_equal "Live auf der Bühne", presenter.slider_items.first.caption
-    assert_equal 2, presenter.hero_gallery_slides.size
-    assert presenter.hero_gallery_rotates?
-    assert_equal "/hero-desktop.jpg", presenter.hero_gallery_slides.first.desktop_source
-    assert_equal "/hero-mobile.jpg", presenter.hero_gallery_slides.first.mobile_source
-    assert_equal "Bildquelle: Easy Ticket Service / Veranstalter", presenter.hero_gallery_slides.first.credit
-    assert_equal "/slide-1.jpg", presenter.hero_gallery_slides.second.desktop_source
-    assert_nil presenter.hero_gallery_slides.second.caption
-    assert_equal "© Live auf der Bühne", presenter.hero_gallery_slides.second.credit
+    assert_equal 1, presenter.hero_gallery_slides.size
+    assert_not presenter.hero_gallery_rotates?
+    assert_equal "/slide-1.jpg", presenter.hero_gallery_slides.first.desktop_source
+    assert_nil presenter.hero_gallery_slides.first.mobile_source
+    assert_equal "Slide 1 Alt", presenter.hero_gallery_slides.first.alt_text
+    assert_nil presenter.hero_gallery_slides.first.caption
+    assert_equal "© Live auf der Bühne", presenter.hero_gallery_slides.first.credit
   end
 
   test "uses the actual ticket host instead of the import source for provider label" do

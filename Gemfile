@@ -1,6 +1,6 @@
 source "https://rubygems.org"
 
-ruby "4.0.2"
+ruby "4.0.10"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.4", ">= 8.1.4.1"
@@ -21,8 +21,8 @@ gem "cssbundling-rails"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 gem "json", ">= 2.21.2", "< 4.0"
-gem "mailjet", "~> 1.9"
-gem "openai", "~> 0.113"
+gem "mailjet", "~> 1.10"
+gem "openai", "~> 1.7"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 gem "bcrypt", "~> 3.1.22"
@@ -45,7 +45,7 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 2.2"
+gem "image_processing", "~> 2.3"
 gem "mini_magick", "~> 5.4"
 gem "ruby-vips", "~> 2.0"
 

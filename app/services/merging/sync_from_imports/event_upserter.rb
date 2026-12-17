@@ -84,13 +84,14 @@ module Merging
         event.start_at = first_present_time(records, &:start_at)
         event.doors_at = first_present_time(records, &:doors_at)
         event.venue = first_present(records, &:venue) unless event.venue_manually_assigned?
-        event.badge_text = first_present_or_nil(records, &:badge_text)
         event.min_price = first_present_decimal(records, &:min_price)
         event.max_price = first_present_decimal(records, &:max_price)
       end
 
       def assign_event_series(event, records)
         return if event.event_series_locked_by_editor?
+        return if event.series_card_date_override.present?
+        return if !event.event_series? && event.card_date_override.present?
 
         series = imported_event_series_for(records)
         event.event_series_assignment = "auto"

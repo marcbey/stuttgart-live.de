@@ -1,5 +1,5 @@
 ---
 - name: restart postgresql
   ansible.builtin.service:
-    name: postgresql
+    name: postgresql@19-main
     state: restarted

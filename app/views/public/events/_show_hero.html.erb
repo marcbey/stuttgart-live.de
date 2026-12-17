@@ -199,8 +199,8 @@
             <% if presenter.show_ticket_panel? && presenter.ticket_badge_text.present? %>
               <p class="event-detail-image-badge"><%= presenter.ticket_badge_text %></p>
             <% end %>
-            <% if presenter.hero_image_credit.present? %>
-              <p class="event-detail-image-credit"><%= presenter.hero_image_credit %></p>
+            <% if slide.credit.present? %>
+              <p class="event-detail-image-credit"><%= slide.credit %></p>
             <% end %>
           </div>
         </div>

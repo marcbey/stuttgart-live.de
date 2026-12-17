@@ -118,6 +118,12 @@ module Public
     end
 
     def saved
+      @saved_share_slugs = normalized_saved_lane_slugs
+      @saved_share_events = if @saved_share_slugs.any?
+        homepage_events_relation.where(slug: @saved_share_slugs).reorder(:start_at, :id).to_a
+      else
+        []
+      end
       assign_design_chrome
     end
 
@@ -365,7 +371,8 @@ module Public
       assign_homepage_sections(defer_lower_lanes: true)
       assign_homepage_filters
       assign_homepage_promotion_banners
-      @homepage_highlight_video_event = random_homepage_video_event(attachment: :highlight_video_file)
+      @homepage_highlight_video_events = homepage_video_events(attachment: :highlight_video_file).reject(&:public_canceled?)
+      @homepage_highlight_fallback_canceled = Event.where(id: canceled_homepage_event_ids, slug: "lea-2027-04-25").exists?
       @design_preview_news_posts = BlogPost.published_live.with_attached_cover_image.limit(6).to_a
       @home_genre_tag_cloud_genres = homepage_genre_tag_cloud_genres
       @design_preview_mix_available = lean_homepage_all_relation.joins(:genres).exists?
@@ -384,15 +391,15 @@ module Public
       events = design_preview_mix_events.first(HOME_DESIGN_LANE_LIMIT)
       render partial: "public/events/design_preview_mix_lane",
              locals: design_homepage_deferred_section_locals(events:).merge(
-               video_event: random_homepage_video_event(attachment: :highlight_landscape_video_file)
+               video_events: homepage_video_events(attachment: :highlight_landscape_video_file)
              )
     end
 
-    def random_homepage_video_event(attachment:)
+    def homepage_video_events(attachment:)
       homepage_events_relation
         .joins(:"#{attachment}_attachment")
-        .reorder(Arel.sql("RANDOM()"))
-        .first
+        .reorder(:id)
+        .to_a
     end
 
     def render_design_homepage_under_30_section
@@ -555,7 +562,9 @@ module Public
       current_image = event.image_for(slot: :detail_hero, breakpoint: :desktop) ||
         event.image_for(slot: :grid_default, breakpoint: :desktop)
 
-      ([ current_image ] + event.slider_images).compact.uniq { |image| [ image.class.name, image.id ] }.map do |image|
+      images = event.slider_images.to_a.presence || [ current_image ]
+
+      images.compact.uniq { |image| [ image.class.name, image.id ] }.map do |image|
         {
           kind: design_preview_detail_image_bucket(image) || :image,
           image: image
@@ -627,7 +636,19 @@ module Public
     end
 
     def homepage_highlights_available?
-      lean_homepage_highlights_relation.exists? || lean_homepage_all_relation.exists?
+      lean_homepage_highlights_relation.where.not(id: canceled_homepage_event_ids).exists? ||
+        lean_homepage_all_relation.where.not(id: canceled_homepage_event_ids).exists?
+    end
+
+    def canceled_homepage_event_ids
+      @canceled_homepage_event_ids ||= begin
+        candidates = EventOffer.where("metadata ->> 'availability_status' LIKE ?", "%canceled%").select(:event_id)
+        # The public status respects provider priority and manual ticket overrides.
+        lean_homepage_events_relation.where(id: candidates)
+          .preload(:event_offers)
+          .select(&:public_canceled?)
+          .map(&:id)
+      end
     end
 
     def tagestipp_available?
@@ -671,7 +692,7 @@ module Public
         cursor: cursor,
         per_page: normalized_homepage_lane_per_page(per_page),
         deduplicate_series: identifier != "search",
-        prioritize_search: identifier == "search"
+        prioritize_highlights: identifier.in?(%w[search tagestipp])
       )
     end
 
@@ -690,7 +711,7 @@ module Public
       when "tagestipp"
         [
           tagestipp_relation,
-          homepage_lane_context(lane: "tagestipp")
+          homepage_lane_context(lane: "tagestipp", order: "highlights_first")
         ]
       when "under_30"
         [
@@ -716,9 +737,9 @@ module Public
 
     def homepage_highlights_relation_and_context(cursor_payload: nil)
       cursor_variant = cursor_payload&.dig("context", "variant")
-      highlights_relation = scoped_homepage_highlights_relation
+      highlights_relation = scoped_homepage_highlights_relation.where.not(id: canceled_homepage_event_ids)
       variant = cursor_variant.presence || (highlights_relation.exists? ? "primary" : "fallback")
-      relation = variant == "fallback" ? scoped_homepage_all_relation.reorder(:start_at, :id) : highlights_relation
+      relation = variant == "fallback" ? scoped_homepage_all_relation.where.not(id: canceled_homepage_event_ids).reorder(:start_at, :id) : highlights_relation
 
       [
         relation,
@@ -853,14 +874,17 @@ module Public
 
     def assign_homepage_promotion_banners
       event_banners = Event.promotion_banner_live.includes(:event_offers)
+        .where.not(id: canceled_homepage_event_ids)
         .where("start_at >= ?", Time.zone.today.beginning_of_day)
         .select(&:promotion_banner_display_image_present?)
         .map { |event| { type: :event, record: event } }
       highlight_slider_event_banners = Event.published_live
+        .where.not(id: canceled_homepage_event_ids)
         .where(highlighted: true)
         .where("start_at >= ?", Time.zone.today.beginning_of_day)
         .includes(
           :venue_record,
+          :event_series,
           promotion_banner_image_attachment: { blob: { variant_records: { image_attachment: :blob } } },
           promotion_banner_landscape_image_attachment: { blob: { variant_records: { image_attachment: :blob } } },
           highlight_video_file_attachment: :blob,
@@ -964,8 +988,8 @@ module Public
     end
 
     def normalized_saved_lane_slugs
-      Array(params[:slugs]).filter_map do |slug|
-        normalized_slug = slug.to_s.strip
+      Array(params[:slugs]).flat_map { |slug| slug.to_s.split(",") }.filter_map do |slug|
+        normalized_slug = slug.strip
         normalized_slug if normalized_slug.present?
       end.uniq.first(SAVED_LANE_SLUG_LIMIT)
     end
@@ -1027,6 +1051,7 @@ module Public
 
     def detail_events_relation
       Event.includes(
+        :event_series,
         :llm_enrichment,
         :genres,
         :sub_genres,
@@ -1044,6 +1069,7 @@ module Public
       Event.preload(
         :genres,
         :venue_record,
+        :event_series,
         :event_offers,
         { import_event_images: { prepared_file_attachment: { blob: { variant_records: { image_attachment: :blob } } } } },
         highlight_video_file_attachment: :blob,
@@ -1058,7 +1084,7 @@ module Public
         filter: Public::Events::BrowseState::FILTER_ALL,
         event_date: Time.zone.today,
         query: nil
-      ).reorder(:start_at, :id)
+      ).search_priority_first
     end
 
     def assign_lane_page(lane)

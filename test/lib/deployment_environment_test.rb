@@ -101,6 +101,28 @@ class DeploymentEnvironmentTest < ActiveSupport::TestCase
     assert_raises(HetznerDeployConfig::MissingConfigError) { HetznerDeployConfig.app_host(destination: "unknown") }
   end
 
+  test "production magic links use Mailjet credentials and the system sender despite legacy SMTP settings" do
+    env = {
+      "RAILS_ENV" => "production", "APP_ENVIRONMENT" => "production", "APP_HOST" => "stuttgart-live.de",
+      "SECRET_KEY_BASE" => "a" * 64, "SENTRY_ENVIRONMENT" => "test",
+      "SMTP_ADDRESS" => "legacy.example.org", "MAILER_FROM" => "legacy@example.org",
+      "MAILJET_API_KEY" => "test-key", "MAILJET_SECRET_KEY" => "test-secret"
+    }
+    output, status = Open3.capture2e(env, "mise", "exec", "--", "bin/rails", "runner", <<~'RUBY', chdir: Rails.root)
+      user = Struct.new(:email_address, :password_reset_token, :password_reset_token_expires_in)
+        .new("test@example.org", "sample-token", 15.minutes)
+      mail = PasswordsMailer.magic_link(user).message
+      abort "Wrong system sender" unless mail.from == ["no-reply@stuttgart-live.de"]
+      abort "Expected SMTP" unless mail.delivery_method.is_a?(Mail::SMTP)
+      smtp = mail.delivery_method.settings
+      abort "Wrong relay" unless smtp[:address] == "in-v3.mailjet.com" && smtp[:port] == 587
+      abort "Wrong domain" unless smtp[:domain] == "stuttgart-live.de"
+      abort "STARTTLS required" unless smtp[:enable_starttls]
+      abort "Wrong credentials" unless smtp[:user_name] == AppConfig.mailjet_api_key && smtp[:password] == AppConfig.mailjet_secret_key
+    RUBY
+    assert status.success?, output
+  end
+
   test "production boot rejects wrong profiles and overrides before accessing credentials or databases" do
     cases = [
       [ { "APP_ENVIRONMENT" => nil }, "APP_ENVIRONMENT" ],

@@ -20,9 +20,16 @@ module Ops
           next
         end
         deployment.deploy!(commit: manifest.fetch("commit"), digest: manifest.fetch("digest"))
-        deployment.notify_sentry!
       end
       raise refusal if refusal
+
+      begin
+        deployment.notify_sentry!
+      rescue StandardError
+        puts "::warning title=Sentry-Meldung fehlgeschlagen::Produktionsversion #{manifest.fetch("commit")} wurde erfolgreich ausgerollt. " \
+             "Prüfe die Sentry-Verbindung sowie SENTRY_ORG, SENTRY_PROJECT und die Berechtigungen von SENTRY_AUTH_TOKEN."
+      end
+
       true
     end
   end

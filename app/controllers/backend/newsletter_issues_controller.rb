@@ -154,6 +154,7 @@ module Backend
         :subject,
         :jump_menu_title,
         :intro,
+        :team_tip_enabled,
         :team_tip_profile_key,
         :team_tip_name,
         :team_tip_title,
