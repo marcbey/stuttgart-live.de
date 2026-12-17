@@ -38,11 +38,7 @@ module OpenAi
         )
       end
 
-      transport_class = OpenAI::NetHTTPClient.singleton_class
-      transport_class.alias_method :__original_new_for_test, :new
-      transport_class.define_method(:new) { transport }
-
-      with_stubbed_credentials(fake_credentials_with_api_key) do
+      with_openai_transport(transport) do
         response = ResponsesClient.new(model: "gpt-5-mini").create!(input: "Prompt", text_format: structured_text_format)
 
         assert_equal "resp_test", response.id
@@ -52,9 +48,32 @@ module OpenAi
       assert_equal 300.0, timeout
     rescue ResponsesClient::Error => error
       flunk("Expected the slow response to complete, but got #{error.message}")
-    ensure
-      transport_class.alias_method :new, :__original_new_for_test
-      transport_class.remove_method :__original_new_for_test
+    end
+
+    test "slow retries keep the active enrichment run from being released as stale" do
+      run = import_sources(:two).import_runs.create!(
+        source_type: "llm_enrichment",
+        metadata: { "execution_started_at" => Time.current.iso8601, "target_event_id" => events(:published_one).id }
+      )
+      maintenance = Backend::ImportSources::RunMaintenance.new(registry: Backend::ImportSources::ImporterRegistry.new)
+      link_finder = ->(**) { Importing::LlmEnrichment::LinkFinder::Result.new({}, 0, 0) }
+      statuses_during_requests = []
+      slow_response = lambda do
+        travel 4.minutes
+        maintenance.release_stale_running_run!(run.reload)
+        statuses_during_requests << run.status
+        OpenAI::HTTPClient::Response.new(
+          status: 504, headers: { "content-type" => "application/json", "retry-after" => "0" }, body: "{}"
+        )
+      end
+      transport = Object.new
+      transport.define_singleton_method(:execute) { |_request| slow_response.call }
+
+      with_openai_transport(transport) do
+        assert_raises(ResponsesClient::Error) { Importing::LlmEnrichment::Importer.new(run:, link_finder:).call }
+      end
+
+      assert_equal %w[running running running], statuses_during_requests
     end
 
     test "raises when api key is missing in rails credentials" do
@@ -246,6 +265,16 @@ module OpenAi
     end
 
     private
+
+    def with_openai_transport(transport)
+      transport_class = OpenAI::NetHTTPClient.singleton_class
+      transport_class.alias_method :__original_new_for_test, :new
+      transport_class.define_method(:new) { transport }
+      with_stubbed_credentials(fake_credentials_with_api_key) { yield }
+    ensure
+      transport_class.alias_method :new, :__original_new_for_test
+      transport_class.remove_method :__original_new_for_test
+    end
 
     def structured_text_format
       Importing::LlmEnrichment::OutputSchema.format

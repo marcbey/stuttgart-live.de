@@ -16,11 +16,13 @@ module OpenAi
 
     attr_reader :model, :temperature, :timeout
 
-    def initialize(model: AppSetting.llm_enrichment_model, temperature: nil, timeout: DEFAULT_TIMEOUT_SECONDS, sdk_client: nil)
+    def initialize(model: AppSetting.llm_enrichment_model, temperature: nil, timeout: DEFAULT_TIMEOUT_SECONDS,
+                   sdk_client: nil, on_retry: nil)
       @model = normalize_model(model)
       @temperature = temperature
       @timeout = timeout
       @sdk_client = sdk_client
+      @on_retry = on_retry
     end
 
     def create!(input:, text_format:)
@@ -67,7 +69,7 @@ module OpenAi
     end
 
     def client
-      @client ||= sdk_client || OpenAI::Client.new(api_key: resolved_api_key, timeout: timeout)
+      @client ||= sdk_client || OpenAI::Client.new(api_key: resolved_api_key, timeout: timeout, on_retry: @on_retry)
     end
 
     def resolved_api_key

@@ -73,7 +73,8 @@ module Importing
         @run = run
         @client = client || OpenAi::ResponsesClient.new(
           model: AppSetting.llm_enrichment_model,
-          temperature: AppSetting.llm_enrichment_temperature
+          temperature: AppSetting.llm_enrichment_temperature,
+          on_retry: ->(_event) { touch_run_heartbeat! }
         )
         @logger = logger
         @link_validator = link_validator || LinkValidator.new

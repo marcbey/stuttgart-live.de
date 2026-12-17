@@ -357,7 +357,7 @@ Standardmäßig ist ein täglicher automatischer Lauf um `05:05` Uhr (`Europe/Be
 Der Ablauf ist:
 
 1. Zuerst wählt der Job geeignete bestehende Events aus. Inkrementelle Läufe nehmen zukünftige Events ohne Enrichment, der manuelle Voll-Lauf nimmt alle zukünftigen Events ab seinem Startzeitpunkt.
-2. Jedes Event wird einzeln über die OpenAI Responses API verarbeitet. Pro API-Versuch gilt ein Timeout von fünf Minuten. Bei einem Timeout stoppt der Lauf am betroffenen Event. Sammelläufe lassen sich dort im Backend fortsetzen.
+2. Jedes Event wird einzeln über die OpenAI Responses API verarbeitet. Pro Versuch wartet der Client bis zu fünf Minuten. Bei automatischen Wiederholungen meldet der Importer weiter Fortschritt, damit die Warteschlange den laufenden Import nicht vorzeitig freigibt. Scheitert die Anfrage endgültig an einem Timeout, stoppt der Lauf am betroffenen Event.
 3. Vor diesem Call baut der Importer für `homepage_link`, `instagram_link`, `facebook_link` und `youtube_link` einen Suchkontext über den konfigurierten Web-Search-Provider auf.
 4. Für jedes dieser vier Felder werden bis zu 10 Suchtreffer mit kontextreichen Feldern wie Titel, Snippet, angezeigtem Link, Quelle und zusätzlicher Ergebnisbeschreibung in den Prompt übernommen.
 5. Das LLM liefert `genre`, `event_description`, `venue_description`, `venue_address`, `venue_external_url` sowie die vier Search-Linkfelder als Structured Output zurück. Die Struktur wird technisch per JSON Schema erzwungen; der Prompt bleibt die fachliche Anleitung. Nur die vier Search-Linkfelder dürfen aus den mitgelieferten Suchtreffern gewählt werden; `venue_external_url` kommt direkt aus Prompt und LLM-Response.
