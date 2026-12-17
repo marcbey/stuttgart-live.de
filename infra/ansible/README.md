@@ -112,7 +112,12 @@ Die Ubuntu-Metapakete `postgresql` und `postgresql-contrib` würden Version 16
 auswählen. Die Erweiterungen liefert bereits `postgresql-19`.
 
 Bei einem bestehenden Cluster auf einer älteren Hauptversion bricht die Rolle
-vor der Paketinstallation ab. Ein Versionswechsel ist eine separate Wartung
+vor der Paketinstallation ab. Nur `19/main` darf aktiv sein und automatisch
+starten. Weitere Cluster müssen gestoppt sein und einen anderen Port haben.
+Die erlaubten Zustände prüft aus dem Repository-Stamm
+`ansible-playbook -i localhost, test/ops/postgres_clusters.yml`.
+
+Ein Versionswechsel ist eine separate Wartung
 für beide Projekte und beide Umgebungen. Die folgenden Schritte ergänzen das
 [Betriebsrunbook](../../docs/operations/domainumzug-und-staging.md).
 
@@ -130,9 +135,13 @@ für beide Projekte und beide Umgebungen. Die folgenden Schritte ergänzen das
    Keine Hardlinks verwenden. Den alten Cluster gestoppt und auf manuellem
    Start belassen. Port 5432, HBA-Regeln, Rollen, Tabellen, Erweiterungen und
    Russ-Leserechte vor dem ersten Schreibzugriff vergleichen.
-4. Bei einem Fehler vor der Freigabe den neuen Cluster stoppen, den bisherigen
-   Port und Startmodus für den alten Cluster wiederherstellen und diesen starten.
-   Nach ersten Schreibzugriffen auf 19 den aktuellen Stand sichern und reparieren.
+4. Bei einem Fehler vor der Freigabe den neuen Cluster stoppen, in dessen
+   `start.conf` auf `manual` setzen und auf einen freien Alternativport legen.
+   Erst danach für den alten Cluster Port 5432 und `auto` wiederherstellen,
+   `systemctl daemon-reload` ausführen und ihn starten. Mit `pg_lsclusters`
+   die eindeutige Portzuordnung und den einzigen aktiven Cluster prüfen.
+   Nach ersten Schreibzugriffen auf 19 weitere Zugriffe sperren und den
+   aktuellen Stand sichern und reparieren.
    Ein einfacher Rückwechsel würde neue Daten verlieren.
 5. Die beiden Offsite-Dienste, Dump-Skripte, isolierten Restore-Tests und
    `needrestart` auf den aktiven Cluster ausrichten. Container wieder starten,

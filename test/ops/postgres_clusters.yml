@@ -1,0 +1,26 @@
+---
+- name: PostgreSQL-Cluster vor der Paketinstallation prüfen
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../../infra/ansible/roles/postgres/vars/main.yml
+  vars:
+    current: "19 main 5432 online,auto postgres"
+    previous: "16 main 5433 down,manual postgres"
+  tasks:
+    - name: Nur Neuinstallation und eindeutig aktive Zielversion zulassen
+      ansible.builtin.assert:
+        that: postgres_cluster_layout_valid | bool == item.valid
+      vars:
+        postgres_cluster_rows: "{{ item.rows }}"
+      loop:
+        - { rows: [], valid: true }
+        - { rows: ["{{ current }}"], valid: true }
+        - { rows: ["{{ previous }}", "{{ current }}"], valid: true }
+        - { rows: ["16 main 5432 online,auto postgres"], valid: false }
+        - { rows: ["19 main 5432 down,manual postgres"], valid: false }
+        - { rows: ["16 main 5432 online,auto postgres", "19 main 5433 down,manual postgres"], valid: false }
+        - { rows: ["16 main 5432 down,manual postgres", "{{ current }}"], valid: false }
+        - { rows: ["16 main 5433 down,auto postgres", "{{ current }}"], valid: false }
+        - { rows: ["16 main 5433 online,manual postgres", "{{ current }}"], valid: false }

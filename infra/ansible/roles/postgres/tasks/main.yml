@@ -8,7 +8,7 @@
       register: postgres_cluster_tool
 
     - name: Konfigurierte Cluster ermitteln
-      ansible.builtin.command: /usr/bin/pg_lsclusters --no-header
+      ansible.builtin.command: /usr/bin/pg_lsclusters --no-header --start-conf
       register: postgres_clusters
       when: postgres_cluster_tool.stat.exists
       changed_when: false
@@ -18,10 +18,8 @@
       ansible.builtin.assert:
         that:
           - ansible_facts.distribution == 'Ubuntu' and ansible_facts.distribution_release == 'noble'
-          - >-
-            postgres_clusters.stdout | default('') | trim == '' or
-            postgres_clusters.stdout_lines | default([]) | select('match', '^19 +main +5432 +') | list | length == 1
-        fail_msg: "Erforderlich sind Ubuntu 24.04 und ein leerer Host oder 19/main auf Port 5432. Bestehende Cluster im Wartungsfenster migrieren."
+          - postgres_cluster_layout_valid | bool
+        fail_msg: "Erforderlich sind Ubuntu 24.04 und ein leerer Host oder ausschließlich ein aktives 19/main auf Port 5432. Cluster und Startmodus vor dem Fortfahren prüfen."
 
 - name: Signaturschlüssel des PostgreSQL-Projekts prüfen und installieren
   ansible.builtin.get_url:
