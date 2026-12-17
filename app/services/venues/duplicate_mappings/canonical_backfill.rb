@@ -12,7 +12,9 @@ module Venues
       end
 
       def call
-        mappings_by_canonical_key.each_value do |canonical_mappings|
+        mappings_by_canonical_key.each do |key, canonical_mappings|
+          next if Venue.match_key_exists?(key)
+
           backfill_canonical_venue(canonical_mappings)
         end
       end
@@ -28,9 +30,6 @@ module Venues
       end
 
       def backfill_canonical_venue(canonical_mappings)
-        canonical = Venue.find_by_match_key(canonical_mappings.first.fetch("canonical_key"))
-        return if canonical.present?
-
         canonical = Venue.create!(name: canonical_mappings.first.fetch("canonical"))
         copy_metadata!(canonical:, source: best_alias_venue_for(canonical_mappings))
       end
