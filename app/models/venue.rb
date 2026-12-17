@@ -64,6 +64,10 @@ class Venue < ApplicationRecord
     load_venues_by_match_key([ normalized_key ])[normalized_key]
   end
 
+  def self.match_key_exists?(key)
+    key.present? && venue_match_key_index[:rows_by_key].key?(key)
+  end
+
   def self.mapped_venues_by_match_key(keys)
     return {} if keys.empty?
 

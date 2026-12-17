@@ -21,6 +21,14 @@ module Venues
         assert_equal existing, Venue.find_by_match_name("Canonical Venue")
       end
 
+      test "checks existing canonical venues in one query without loading logos" do
+        Venue.create!(name: "West Hall")
+        Venue.create!(name: "East Hall")
+        mappings = mappings_for("West" => "West Hall", "East" => "East Hall")
+
+        assert_queries_count(1) { CanonicalBackfill.call(mappings:) }
+      end
+
       test "copies metadata from best existing alias venue" do
         sparse_alias = Venue.create!(name: "Sparse Alias", description: "Nur Beschreibung")
         best_alias = Venue.create!(
