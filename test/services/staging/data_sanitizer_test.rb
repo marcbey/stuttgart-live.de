@@ -11,6 +11,10 @@ class StagingDataSanitizerTest < ActiveSupport::TestCase
 
   teardown { close_staging_fixture }
 
+  test "the isolated staging database runs PostgreSQL 19" do
+    assert_equal 19, @stage.select_value("SHOW server_version_num").to_i / 10_000
+  end
+
   test "public event image references survive while raw import images and cache diagnostics are removed" do
     venue = insert_stage("venues", name: "Public venue")
     event = insert_stage("events", title: "Public event", artist_name: "Artist", normalized_artist_name: "artist", slug: "public-event", venue_id: venue, start_at: Time.current, status: "published")

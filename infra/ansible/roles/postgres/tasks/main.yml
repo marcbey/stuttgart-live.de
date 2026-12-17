@@ -1,18 +1,86 @@
 ---
+- name: Bestehende Cluster vor einem unbeabsichtigten Versionswechsel schützen
+  tags: postgres_packages
+  block:
+    - name: PostgreSQL-Clusterverwaltung suchen
+      ansible.builtin.stat:
+        path: /usr/bin/pg_lsclusters
+      register: postgres_cluster_tool
+
+    - name: Konfigurierte Cluster ermitteln
+      ansible.builtin.command: /usr/bin/pg_lsclusters --no-header
+      register: postgres_clusters
+      when: postgres_cluster_tool.stat.exists
+      changed_when: false
+      check_mode: false
+
+    - name: Nur Neuinstallation oder PostgreSQL 19 auf dem App-Port zulassen
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu' and ansible_facts.distribution_release == 'noble'
+          - >-
+            postgres_clusters.stdout | default('') | trim == '' or
+            postgres_clusters.stdout_lines | default([]) | select('match', '^19 +main +5432 +') | list | length == 1
+        fail_msg: "Erforderlich sind Ubuntu 24.04 und ein leerer Host oder 19/main auf Port 5432. Bestehende Cluster im Wartungsfenster migrieren."
+
+- name: Signaturschlüssel des PostgreSQL-Projekts prüfen und installieren
+  ansible.builtin.get_url:
+    url: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+    dest: /etc/apt/keyrings/postgresql.asc
+    checksum: sha256:0144068502a1eddd2a0280ede10ef607d1ec592ce819940991203941564e8e76
+    mode: "0644"
+  tags: postgres_packages
+
+- name: PGDG auf PostgreSQL 19 und seine Abhängigkeiten begrenzen
+  ansible.builtin.copy:
+    dest: /etc/apt/preferences.d/live-postgresql
+    mode: "0644"
+    content: |
+      Package: postgresql-19 postgresql-client-19 postgresql-common postgresql-client-common libpq5 libpq-dev postgresql-common-dev
+      Pin: origin apt.postgresql.org
+      Pin-Priority: 500
+
+      Package: *
+      Pin: origin apt.postgresql.org
+      Pin-Priority: -1
+  tags: postgres_packages
+
+- name: Signierte Paketquelle für Ubuntu 24.04 einrichten
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/live-postgresql.list
+    mode: "0644"
+    content: |
+      deb [signed-by=/etc/apt/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main
+  tags: postgres_packages
+
 - name: PostgreSQL-Pakete installieren
   ansible.builtin.apt:
     name:
-      - postgresql
-      - postgresql-contrib
+      - postgresql-19
+      - postgresql-client-19
       - python3-psycopg2
     state: present
+    install_recommends: false
     update_cache: true
+  tags: postgres_packages
 
-- name: PostgreSQL-Dienst aktivieren
+- name: PostgreSQL beim Systemstart aktivieren
   ansible.builtin.service:
     name: postgresql
-    state: started
     enabled: true
+
+- name: PostgreSQL 19 starten
+  ansible.builtin.service:
+    name: postgresql@19-main
+    state: started
+
+- name: Hauptversion der aktiven Standardverbindung prüfen
+  become_user: postgres
+  ansible.builtin.command: psql -XAtd postgres -c "SHOW server_version_num"
+  register: postgres_server_version
+  changed_when: false
+  failed_when: postgres_server_version.rc != 0 or postgres_server_version.stdout | int // 10000 != 19
+  check_mode: false
 
 - name: PostgreSQL-Konfiguration ermitteln
   ansible.builtin.shell: |
