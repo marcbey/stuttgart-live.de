@@ -623,11 +623,17 @@ Der helltürkise Empfehlungsbereich reicht über die gesamte Newsletter-Breite. 
 
 Nach einer Newsletter-Layoutänderung eine neue Testmail erzeugen: Bereits zugestellte E-Mails ändern sich nicht. Hintergrund und Abstände des Wochenmixes liegen auf E-Mail-Tabellenzellen, damit Outlook sie zuverlässig übernehmen kann. Die Darstellung zusätzlich in Outlook Desktop und auf dem Handy kontrollieren; die Browser-Vorschau allein reicht dafür nicht aus.
 
-Newsletter und ihre Bestätigungs-/Einstellungsmails verwenden `STUTTGART LIVE <newsletter@stuttgart-live.de>` als Absender. Bei Bedarf lässt sich dieser gezielt über `newsletter.from` in den Credentials oder `NEWSLETTER_FROM` ändern; `mailer.from` für andere Systemmails bleibt unabhängig. Vor dem Versand muss diese Adresse in Mailjet registriert und bestätigt sein, einschließlich der Domain-Authentifizierung (SPF/DKIM). Kampagnen weichen nicht auf eine andere aktive Absenderadresse aus. Bestehende Mailjet-Drafts vor dem Versand erneut synchronisieren.
+Newsletter und ihre Bestätigungs-/Einstellungsmails verwenden `STUTTGART LIVE <newsletter@stuttgart-live.de>` als Absender. Bei Bedarf lässt sich dieser unabhängig von den Systemmails über `newsletter.from` in den Credentials oder `NEWSLETTER_FROM` ändern. Vor dem Versand muss diese Adresse in Mailjet registriert und bestätigt sein, einschließlich der Domain-Authentifizierung (SPF/DKIM). Kampagnen weichen nicht auf eine andere aktive Absenderadresse aus. Bestehende Mailjet-Drafts vor dem Versand erneut synchronisieren.
 
 Die Double-Opt-In-Bestätigungsmails für Newsletter-Anmeldungen werden bei vorhandener Mailjet-Konfiguration direkt über die Mailjet-Send-API verschickt. Dadurch funktionieren lokale Tests auch dann, wenn SMTP vom lokalen Netzwerk blockiert wird.
-Beim SMTP-Versand muss `mailer.from` oder der ENV-Fallback `MAILER_FROM` auf eine Absenderadresse zeigen, die vom konfigurierten SMTP-Konto akzeptiert wird.
-In der lokalen Entwicklungsumgebung werden echte E-Mails verschickt, sobald `SMTP_*` konfiguriert ist. Ohne SMTP-Konfiguration rendert Rails die Mails nur lokal und es kommt keine Nachricht im Postfach an.
+
+### Systemmails
+
+In Produktion verschickt der Job-Container Magic-Links über [Mailjet SMTP](https://dev.mailjet.com/docs/smtp-relay/configuration) mit `STUTTGART LIVE <no-reply@stuttgart-live.de>` als Absender. Rails verbindet sich mit `in-v3.mailjet.com` auf Port 587 und verlangt STARTTLS. Öffnungs- und Klicktracking sind deaktiviert.
+
+Der Versand verwendet dieselben Mailjet-Schlüssel wie der Newsletter (`mailjet.api_key` und `mailjet.secret_key`, alternativ `MAILJET_API_KEY` und `MAILJET_SECRET_KEY`). Bei einem Kontowechsel auch den Systemabsender oder die gesamte Domain in Mailjet bestätigen. Die bisherigen Werte für `SMTP_*` und `mailer.from` haben in Produktion keine Wirkung.
+
+Staging fängt alle Mails in Mailpit ab. Lokal versendet Rails Systemmails nur bei konfiguriertem SMTP-Zugang. Dafür muss das SMTP-Konto den Absender aus `mailer.from` oder `MAILER_FROM` akzeptieren.
 
 ### Newsletter-Einwilligungen und Tracking
 
