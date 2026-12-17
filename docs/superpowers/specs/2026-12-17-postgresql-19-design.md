@@ -35,3 +35,8 @@ Bei Fehlern davor den erhaltenen 16er-Cluster starten. Nach ersten Schreibzugrif
 keinen veralteten Stand aktivieren. Dann Schreibzugriffe sperren und den neuen
 Stand sichern und reparieren. Vier Healthchecks, Jobs, Backups und der
 Ausschluss eines parallelen Autostarts schließen die Abnahme ab.
+
+Für die Probe ist ein Zeitbudget von fünf Minuten vorgesehen. Für den
+eigentlichen Wechsel planen wir höchstens zehn Minuten Unterbrechung ein.
+Wenn nach fünf Minuten kein geprüfter neuer Cluster bereitsteht, beginnt
+vor Freigabe für Schreibzugriffe die Rückkehr zum alten Cluster.
