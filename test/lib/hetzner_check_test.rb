@@ -18,6 +18,10 @@ class HetznerCheckTest < ActiveSupport::TestCase
       refute status.success?
       assert_includes output, "MEDIA_PROXY_SECRET"
       refute_includes output, "stage-secret-value"
+      output, status = run_check(root, env.merge("STAGING_RUSS_LIVE_API_TOKEN" => nil))
+      refute status.success?
+      assert_includes output, "RUSS_LIVE_API_TOKEN"
+      refute_includes output, "INHERITED_PRODUCTION"
       File.write(root.join(".kamal/secrets-common"), "DB_PASSWORD=production-secret\n")
       output, status = run_check(root, env)
       refute status.success?
@@ -47,6 +51,8 @@ class HetznerCheckTest < ActiveSupport::TestCase
       names = File.read(Rails.root.join(".kamal/secrets.staging.example")).lines.filter_map { |line| line[/^([A-Z_]+)=/, 1] }
       FileUtils.cp(Rails.root.join(".kamal/secrets.staging.example"), root.join(".kamal/secrets.staging"))
       env = names.index_with { "stage-secret-value" }.merge(
+        "STAGING_RUSS_LIVE_API_TOKEN" => "a" * 64,
+        "RUSS_LIVE_API_TOKEN" => "INHERITED_PRODUCTION",
         "HOME" => root.to_s,
         "SENTRY_RELEASE" => "test-release",
         "MISE_DATA_DIR" => mise_data_dir,
