@@ -1,5 +1,8 @@
 import { application } from "./application"
 
+import UploadLimitController from "./upload_limit_controller"
+application.register("upload-limit", UploadLimitController)
+
 import AutosaveController from "./autosave_controller"
 application.register("autosave", AutosaveController)
 

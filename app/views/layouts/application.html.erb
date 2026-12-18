@@ -105,6 +105,11 @@
     <% if frontend_context && !public_design_preview %>
       <% body_controllers << "consent" %>
     <% end %>
+    <% if backend_context %>
+      <% body_controllers << "upload-limit" %>
+      data-upload-limit-max-mib-value="<%= DirectUploadLimit::MAX_MIB %>"
+      data-action="change->upload-limit#select:capture trix-file-accept->upload-limit#accept:capture submit->upload-limit#submit:capture"
+    <% end %>
     <% body_controllers << "scroll-top" %>
     data-controller="<%= body_controllers.join(" ") %>"
     <% if frontend_context && google_analytics_enabled? %>
@@ -113,6 +118,12 @@
     <% if frontend_context && meta_pixel_enabled? %>
       data-consent-meta-pixel-id-value="<%= meta_pixel_id %>"
     <% end %>>
+    <% if backend_context %>
+      <div class="upload-limit-notice flash flash-alert" data-upload-limit-target="notice" hidden>
+        <p role="alert" data-upload-limit-target="message"></p>
+        <button type="button" class="button button-ghost button-compact" data-action="upload-limit#dismiss">Schließen</button>
+      </div>
+    <% end %>
     <% nav_inner_classes = [ "app-nav-inner" ] %>
     <% nav_inner_classes << "app-nav-inner-backend" if backend_context %>
     <% nav_inner_classes << "app-nav-inner-backend" if auth_chrome %>

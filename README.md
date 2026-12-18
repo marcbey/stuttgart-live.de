@@ -472,7 +472,13 @@ Für die lokale Entwicklung und für den Produktionscontainer gilt dieselbe Ruby
 
 Wenn beim Laden von Bildvarianten Fehler wie `executable not found: "convert"` auftreten, fehlt lokal meist das ImageMagick-Kommandozeilenwerkzeug. In diesem Projekt ist `libvips` die bevorzugte Option; ohne `libvips` oder ImageMagick können verkleinerte Vorschaubilder und Web-Varianten nicht erzeugt werden.
 
-Highlight-Videos werden beim Speichern mit FFmpeg als weboptimiertes MP4 neu geschrieben. Die resultierende Größe hängt stark von Länge und Motiv ab; ein 80-MB-Upload landet typischerweise deutlich darunter, bleibt aber bei sehr bewegtem Material größer als ein ruhiges Teaser-Video.
+### Bilder und Videos hochladen
+
+Im Backend sind pro Direktupload **bis einschließlich 25 MiB** erlaubt (26.214.400 Byte). Größere Dateien meldet der Browser vor dem Hochladen. Eine vorhandene Vorschau und die bisherige Auswahl im Editor bleiben erhalten. Bei einer Mehrfachauswahl werden die passenden Bilder weiterverarbeitet. Beim Sammelimport von Logos teilen sich alle Dateien eine Anfrage. Die Summe muss einschließlich Formulardaten unter der Grenze bleiben. Bei Bedarf die Logos auf mehrere Importe verteilen.
+
+**Highlight-Videos** in MP4, MOV oder WebM vor dem Hochladen bei Bedarf kürzen oder stärker komprimieren. FFmpeg erstellt das weboptimierte MP4 erst beim Speichern. Ein 80-MB-Video würde daher bereits beim Upload abgelehnt. Die Grenze gilt für Videos im Hoch- und Querformat, auch in den Homepage-Einstellungen.
+
+**Technik und Grenzen.** [Rails](app/controllers/concerns/direct_upload_limit.rb) prüft die gemeldete Größe vor dem Anlegen des Active-Storage-Eintrags und liefert die Grenze an die [Browserprüfung](app/javascript/controllers/upload_limit_controller.js). [nginx](config/nginx.conf.template) begrenzt die tatsächliche Anfrage. Eine Anpassung für größere Videos braucht eine eigene Prüfung von Übertragungsdauer, temporärem Speicher und FFmpeg-Last. Der gemeinsame Uploadpfad hat derzeit dieselbe Grenze für alle Dateitypen. Abgebrochene Übertragungen können weiterhin Einträge ohne Datei hinterlassen. Die Größenprüfung bereinigt keine vorhandenen Einträge oder Dateien.
 
 ### Schnellstart
 
