@@ -29,7 +29,7 @@
                  data-homepage-highlight-video-upload-media-type-value="video">
           <div>
             <h3>Hochformatvideo</h3>
-            <p class="form-hint">MP4, MOV oder WebM. Für die Startseite bitte möglichst weboptimiert halten.</p>
+            <p class="form-hint">MP4, MOV oder WebM bis <%= DirectUploadLimit::MAX_MIB %> MiB. Größere Videos bitte vor dem Hochladen komprimieren.</p>
           </div>
 
           <div class="settings-highlight-video-preview settings-highlight-video-preview--portrait">
@@ -90,7 +90,7 @@
                  data-homepage-highlight-video-upload-media-type-value="poster">
           <div>
             <h3>Posterbild</h3>
-            <p class="form-hint">Optionales Standbild für Ladezustand und Browser ohne Autoplay.</p>
+            <p class="form-hint">Optionales Standbild bis <%= DirectUploadLimit::MAX_MIB %> MiB für den Ladevorgang und Browser ohne Autoplay.</p>
           </div>
 
           <div class="settings-highlight-video-preview settings-highlight-video-preview--poster">

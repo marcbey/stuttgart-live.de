@@ -237,6 +237,10 @@ class Backend::SettingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#settings-tab-homepage-highlight-video[aria-selected='true']", count: 1
+    assert_select "body[data-controller~='upload-limit'][data-upload-limit-max-mib-value='25']" do
+      assert_select "[data-upload-limit-target='message'][role='alert']"
+      assert_select "[data-homepage-highlight-video-upload-media-type-value='video'] .form-hint", /25 MiB/
+    end
     assert_select "form[action='#{backend_settings_path(section: :homepage_highlight_video)}']", count: 1
     assert_select "input[name='app_setting[homepage_highlight_video_enabled]'][value='1'][checked='checked']", count: 1
     assert_select "input[name='app_setting[homepage_highlight_video_title]'][value='Gespeichertes Video']", count: 1

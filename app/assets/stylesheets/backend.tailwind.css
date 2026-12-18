@@ -4603,3 +4603,25 @@ white-space: pre-wrap;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.upload-limit-notice:not([hidden]) {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: min(36rem, calc(100% - 2rem));
+  margin-inline: auto;
+  padding: 1rem;
+  background: white;
+  overflow-wrap: anywhere;
+}
+
+.upload-limit-notice p {
+  max-height: 40vh;
+  overflow: auto;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}

@@ -23,13 +23,15 @@
           <div class="editor-grid">
             <div>
               <%= form.label :presenter_logos, "Mehrere Logos auswählen", class: "form-label" %>
-              <%= file_field_tag "presenter_logos[]", multiple: true, accept: "image/*", class: "form-input" %>
+              <%= file_field_tag "presenter_logos[]", multiple: true, accept: "image/*", class: "form-input",
+                                 data: { upload_limit_target: "logo" } %>
               <p class="form-hint">Browserübergreifender Standard für mehrere einzelne Bilddateien.</p>
             </div>
 
             <div>
               <%= label_tag :presenter_directory_logos, "Verzeichnis auswählen", class: "form-label" %>
               <%= file_field_tag "presenter_directory_logos[]",
+                                 data: { upload_limit_target: "logo" },
                                  multiple: true,
                                  accept: "image/*",
                                  webkitdirectory: true,

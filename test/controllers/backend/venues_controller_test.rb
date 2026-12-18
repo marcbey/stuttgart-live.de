@@ -60,6 +60,7 @@ class Backend::VenuesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#venue_topbar_editor_actions button[form='editor_form_venue']", text: "Save", count: 1
+    assert_select "input[type='file'][name='venue[logo]'][data-upload-limit-target='logo']"
     assert_select "a.button", text: "New", count: 0
   end
 

@@ -71,7 +71,7 @@
         <div class="editor-grid presenter-form-logo-grid">
           <div>
             <%= form.label :logo, "Logo hochladen", class: "form-label" %>
-            <%= form.file_field :logo, class: "form-input", accept: "image/*" %>
+            <%= form.file_field :logo, class: "form-input", accept: "image/*", data: { upload_limit_target: "logo" } %>
             <p class="form-hint">Optional. Ersetzt beim Bearbeiten das bestehende Logo.</p>
             <% if venue.logo.attached? %>
               <label class="form-hint">
