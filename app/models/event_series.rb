@@ -2,6 +2,7 @@ class EventSeries < ApplicationRecord
   ORIGINS = %w[imported manual].freeze
 
   has_many :events, dependent: :nullify
+  before_destroy :track_public_api_regrouping, prepend: true
 
   normalizes :card_date_override, with: ->(value) { value.to_s.strip.presence }
   validates :card_date_override, length: { maximum: 100 }
@@ -29,5 +30,11 @@ class EventSeries < ApplicationRecord
 
   def destroy_if_orphaned!
     destroy! unless events.exists?
+  end
+
+  private
+
+  def track_public_api_regrouping
+    events.update_all(public_api_updated_at: Time.current)
   end
 end

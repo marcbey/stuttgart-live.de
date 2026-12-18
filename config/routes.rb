@@ -1,4 +1,6 @@
 Rails.application.routes.draw do
+  get "api/v1/russ-live/events", to: "api/v1/russ_live_events#index", defaults: { format: :json }
+
   internal_framework_path = lambda do |request|
     framework_prefixes = [
       "/rails/",

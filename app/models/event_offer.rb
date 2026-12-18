@@ -10,6 +10,8 @@ class EventOffer < ApplicationRecord
   validates :sold_out, inclusion: { in: [ true, false ] }
 
   before_validation :normalize_attributes
+  after_save :track_public_api_update, if: :public_api_dependency_changed?
+  after_destroy :track_public_api_update
 
   scope :ordered, -> { order(priority_rank: :asc, id: :asc) }
   scope :active_ticket, -> { where(sold_out: false).where.not(ticket_url: [ nil, "" ]) }
@@ -47,6 +49,18 @@ class EventOffer < ApplicationRecord
   end
 
   private
+
+  def public_api_dependency_changed?
+    return true if (saved_changes.keys & %w[id event_id source priority_rank]).any?
+    return false unless saved_change_to_metadata?
+
+    before, after = saved_change_to_metadata
+    before.to_h["availability_status"] != after.to_h["availability_status"]
+  end
+
+  def track_public_api_update
+    Event.where(id: [ event_id, event_id_before_last_save ].compact).update_all(public_api_updated_at: Time.current)
+  end
 
   def normalize_attributes
     self.source = source.to_s.strip

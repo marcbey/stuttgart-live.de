@@ -1,0 +1,181 @@
+openapi: 3.1.1
+info:
+  title: Stuttgart Live – RUSS-Live-Termine
+  version: 1.0.0
+  description: >-
+    Lesender vollständiger öffentlicher Bestand des angefragten Berliner
+    Datumsbereichs. Erst nach HTTP 200 und vollständiger Validierung atomar
+    übernehmen; bei Fehlern den bisherigen Bestand behalten. Keine Pagination.
+    Siehe russ-live-v1.md für die verbindliche Abgleichsemantik.
+servers:
+  - url: https://stuttgart-live.de
+    description: Produktion
+  - url: http://localhost:3000
+    description: Lokale Entwicklung
+security: []
+paths:
+  /api/v1/russ-live/events:
+    get:
+      operationId: listRussLiveEvents
+      summary: Alle veröffentlichten RUSS-Live-Einzeltermine im Zeitraum
+      description: >-
+        Beide Grenzen inklusive, from <= to. 60 Anfragen pro IP und Minute.
+        Keine Begrenzung auf zukünftige Termine, keine maximale Zeilenzahl.
+        Sortierung nach date und dann lexikografisch nach id.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Erstes lokales Veranstaltungsdatum, inklusive.
+          schema:
+            $ref: '#/components/schemas/LocalDate'
+          example: '2027-01-01'
+        - name: to
+          in: query
+          required: true
+          description: Letztes lokales Veranstaltungsdatum, inklusive.
+          schema:
+            $ref: '#/components/schemas/LocalDate'
+          example: '2027-12-31'
+      responses:
+        '200':
+          description: Vollständiger aktueller Bestand, auch wenn events leer ist.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSnapshot'
+              examples:
+                series:
+                  summary: Synthetische Reihe mit freiem Zwischentag und Absage
+                  externalValue: examples/russ-live-events.json
+                empty:
+                  summary: Erfolgreicher leerer Bestand
+                  externalValue: examples/russ-live-empty.json
+        '400':
+          description: Pflichtdatum fehlt, ist ungültig oder from liegt nach to.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidRange:
+                  externalValue: examples/russ-live-error.json
+        '429':
+          description: Abruflimit überschritten; bisherigen Bestand behalten.
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Datenbank nicht verfügbar oder Abfrage fehlgeschlagen.
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Technischer Fehler; keine Teilantwort und keine internen Details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  headers:
+    RetryAfter:
+      description: Wartezeit vor dem nächsten Versuch in Sekunden.
+      schema:
+        type: integer
+        const: 60
+  schemas:
+    LocalDate:
+      type: string
+      format: date
+      pattern: '^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+    UtcTimestamp:
+      type: string
+      format: date-time
+      pattern: 'Z$'
+    EventSnapshot:
+      type: object
+      additionalProperties: false
+      required: [schema_version, generated_at, timezone, from, to, total, events]
+      properties:
+        schema_version:
+          type: integer
+          const: 1
+        generated_at:
+          $ref: '#/components/schemas/UtcTimestamp'
+        timezone:
+          type: string
+          const: Europe/Berlin
+        from:
+          $ref: '#/components/schemas/LocalDate'
+        to:
+          $ref: '#/components/schemas/LocalDate'
+        total:
+          type: integer
+          minimum: 0
+          description: Exakt die Anzahl der Elemente in events.
+        events:
+          type: array
+          uniqueItems: true
+          description: Eindeutige Termin-IDs; mehrere Termine derselben Veranstaltung erlaubt.
+          items:
+            $ref: '#/components/schemas/Event'
+    Event:
+      type: object
+      additionalProperties: false
+      required: [id, event_id, title, date, url, status, updated_at]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          description: Stabile undurchsichtige Einzeltermin-ID, unabhängig von Titel, URL und Datum.
+          example: termin-123
+        event_id:
+          type: string
+          minLength: 1
+          description: >-
+            Stabile ID der vorhandenen Reihe oder der einzelnen Veranstaltung.
+            Eine redaktionelle Umgruppierung ändert die Zuordnung, nicht die Termin-ID.
+          example: reihe-45
+        title:
+          type: string
+          description: Künstler und Programm als Klartext mit aufgelösten HTML-Zeichen.
+        date:
+          $ref: '#/components/schemas/LocalDate'
+        url:
+          type: string
+          format: uri
+          pattern: '^https://'
+        status:
+          type: string
+          enum: [scheduled, cancelled]
+        updated_at:
+          $ref: '#/components/schemas/UtcTimestamp'
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [invalid_date_range, rate_limit_exceeded, temporarily_unavailable, internal_error]
+            message:
+              type: string
+              minLength: 1

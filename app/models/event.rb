@@ -1,5 +1,6 @@
 class Event < ApplicationRecord
   STATUSES = %w[imported needs_review ready_for_publish published rejected].freeze
+  PUBLIC_API_ATTRIBUTES = %w[artist_name title slug start_at event_series_id status published_at promoter_id promoter_name].freeze
   EVENT_SERIES_ASSIGNMENTS = %w[auto manual manual_none].freeze
   DEFAULT_PROMOTION_BANNER_KICKER_TEXT = "Promotion"
   DEFAULT_PROMOTION_BANNER_CTA_TEXT = "Zum Event"
@@ -139,6 +140,8 @@ class Event < ApplicationRecord
       image.enqueue_public_preparation unless image.public_file
     end
   end
+
+  before_save :track_public_api_update
 
   before_validation :normalize_attributes
   before_validation :assign_slug, if: :slug_needed?
@@ -762,6 +765,12 @@ class Event < ApplicationRecord
   end
 
   private
+
+  def track_public_api_update
+    return unless new_record? || (changes_to_save.keys & PUBLIC_API_ATTRIBUTES).any?
+
+    self.public_api_updated_at = Time.current
+  end
 
   def loaded_active_ticket_offers
     event_offers.select do |offer|

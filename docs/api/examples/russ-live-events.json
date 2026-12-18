@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-18T10:00:00.000000Z",
+  "timezone": "Europe/Berlin",
+  "from": "2027-01-01",
+  "to": "2027-12-31",
+  "total": 2,
+  "events": [
+    {
+      "id": "termin-123",
+      "event_id": "reihe-45",
+      "title": "Beispielband – Beispielkonzerte",
+      "date": "2027-03-12",
+      "url": "https://stuttgart-live.de/events/beispielband-freitag",
+      "status": "scheduled",
+      "updated_at": "2026-12-18T09:30:00.000000Z"
+    },
+    {
+      "id": "termin-124",
+      "event_id": "reihe-45",
+      "title": "Beispielband – Beispielkonzerte",
+      "date": "2027-03-14",
+      "url": "https://stuttgart-live.de/events/beispielband-sonntag",
+      "status": "cancelled",
+      "updated_at": "2026-12-18T09:45:00.000000Z"
+    }
+  ]
+}

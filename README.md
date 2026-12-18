@@ -274,7 +274,7 @@ Aktuell gilt:
 
 - `Eventim`: Wenn der Feed `esid` liefert, wird dieser Wert als stabiler Reihen-Schlüssel verwendet. `esname` dient als Reihenname. Der `eventserie`-Kontext aus dem Feed wird beim Expandieren auf die einzelnen Termine mitgenommen.
 - `Reservix`: Wenn im Payload `references.eventgroup[].id` vorhanden ist, wird diese ID als Reihen-Schlüssel verwendet. `references.eventgroup[].name` wird als Reihenname übernommen.
-- `Easyticket`: Der Importer legt derzeit keine automatischen Event-Reihen an, weil dort noch kein gleichwertiges explizites Gruppenfeld genutzt wird.
+- `Easyticket`: Der Importer übernimmt `event_id` als Reihen-Schlüssel; die einzelnen Vorstellungen werden weiterhin als eigene Events gespeichert.
 
 Die Provider-Signale werden zunächst als `Importing::EventSeriesReference` normalisiert. `EventSeriesResolver` sorgt dann dafür, dass für einen gegebenen provider-spezifischen Schlüssel genau eine importierte `EventSeries` existiert.
 
@@ -456,6 +456,25 @@ Wichtig für die Interpretation:
 - `app/jobs` für Hintergrundverarbeitung
 - `app/javascript/controllers` für Stimulus-Verhalten
 - `lib/tasks` für operative Rake-Tasks
+
+## Lesende RUSS-Live-API für Russ Team
+
+`GET /api/v1/russ-live/events?from=2027-01-01&to=2027-12-31` liefert alle
+veröffentlichten RUSS-Live-Einzeltermine im eingeschlossenen Berliner Datumsbereich.
+Sie verwendet dieselbe Veranstalterzuordnung wie `/russ-live`, stabile Termin-IDs
+und die vorhandenen Event-/Reihendaten. Die Antwort ist vollständig und hat keine
+Seitennavigation. Das Limit beträgt 60 Anfragen pro IP und Minute; Fehler liefern
+400, 429 oder 5xx und dürfen keinen lokalen Bestand ersetzen.
+
+Russ Team darf seinen Bestand im Zeitraum erst nach einem erfolgreichen,
+vollständig geprüften Abruf übernehmen; bei Fehlern behält es seine Daten.
+Der [API-Vertrag für die Integration](docs/api/russ-live-v1.md) erklärt
+IDs, Absagen, Änderungszeitpunkte, Abgleich und lokale Beispielaufrufe.
+Dort sind auch [OpenAPI](docs/api/russ-live-v1.openapi.yaml) und
+[synthetische Beispiele](docs/api/examples/russ-live-events.json) verlinkt.
+Die Migration ergänzt lediglich den API-Änderungszeitpunkt an vorhandenen Events;
+es gibt keine zweite Konzertliste. Vor dem lokalen Start `mise exec -- bin/rails db:migrate`
+ausführen. Produktion und Staging folgen weiterhin dem regulären GitHub-Ablauf.
 
 ## Lokal entwickeln
 
@@ -812,6 +831,8 @@ mise exec -- bin/ci
 `bin/ci` bündelt Setup, Linting, Security-Checks, die Node-Regressionstests unter `test/javascript/` einschließlich Messparser sowie Rails- und Seed-Tests. Browserharnesses unter `test/browser/` werden gezielt separat ausgeführt, da sie einen vorbereiteten lokalen App-Datenbestand benötigen. Die Rails-Tests laufen dort mit aktiviertem Bullet, damit N+1-Queries den Lauf fehlschlagen lassen. Vor einem Push sollte dieser Lauf grün sein.
 
 Bei Updates von JavaScript-Bibliotheken müssen `yarn.lock` (Installation und App-Build) und `bun.lock` (Sicherheitsprüfung) dieselben korrigierten Versionen enthalten. Anschließend mit `yarn install --frozen-lockfile` installieren und den vollständigen `bin/ci`-Lauf ausführen, damit die tatsächlich verwendeten Bibliotheken und der Sicherheitscheck zusammenpassen. Beim Texteditor Trix ist außerdem dessen eigenes Update nötig, da er DOMPurify bereits mitliefert.
+
+Die von Capybara verwendete URI-Bibliothek `addressable` benötigt wegen bekannter Sicherheitslücken mindestens Version `2.10.0`. Diese Untergrenze ist im Gemfile festgelegt; `Gemfile.lock` hält die konkret geprüfte Version fest.
 
 Die Hetzner-Tests nutzen ein temporäres Benutzerverzeichnis für ihre Test-Schlüssel. Dabei übernehmen sie den tatsächlich verwendeten mise-Datenpfad und die Ruby-Version des Testprozesses, sodass auch auf macOS die Projektversion verwendet wird. Zusätzliche Umgebungsvariablen sind für den regulären Prüflauf nicht erforderlich.
 

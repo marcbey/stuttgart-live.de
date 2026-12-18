@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_093000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -283,6 +283,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_093000) do
     t.integer "promotion_banner_lane_position"
     t.string "promotion_banner_text"
     t.string "promotion_banner_title"
+    t.datetime "public_api_updated_at"
     t.boolean "publish_on_russ_live"
     t.boolean "publish_slider_images_on_stuttgart_live"
     t.datetime "published_at"
