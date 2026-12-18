@@ -56,13 +56,17 @@ test("video advice applies before server compression and a poster remains an ima
   assert.doesNotMatch(controller.messageTarget.textContent, /Video/)
 })
 
-test("mixed direct uploads keep valid files in order without adding their sizes", (t) => {
+function installDataTransfer(t) {
   const previous = globalThis.DataTransfer
   globalThis.DataTransfer = class {
     files = []
     items = { add: file => this.files.push(file) }
   }
   t.after(() => { globalThis.DataTransfer = previous })
+}
+
+test("mixed direct uploads keep valid files in order without adding their sizes", (t) => {
+  installDataTransfer(t)
   const controller = guard()
   const other = { ...photo, name: "anderes.png" }
   const event = selection(photo, large, other)
@@ -87,7 +91,7 @@ test("oversized paste and drop cannot replace the selected text in Trix", () => 
   for (const source of ["clipboardData", "dataTransfer"]) {
     const controller = guard()
     const event = selection()
-    event.target = { closest: selector => selector === "trix-editor" }
+    event.target = { closest: () => ({ matches: () => false }) }
     event[source] = { files: [large] }
     controller.accept(event)
     assert.equal(event.prevented, true)
@@ -96,10 +100,35 @@ test("oversized paste and drop cannot replace the selected text in Trix", () => 
   }
 })
 
+test("a small PDF cannot make an oversized image selection replace an event description", () => {
+  const editor = { matches: selector => selector.includes("description-image-upload") }
+  const pdf = { name: "text.pdf", type: "application/pdf", size: 512 }
+  const controller = guard()
+  for (const source of ["clipboardData", "dataTransfer"]) {
+    const event = selection()
+    event.target = { closest: () => editor }
+    event[source] = { files: [large, pdf] }
+    controller.accept(event)
+    assert.equal(event.prevented, true)
+    assert.doesNotMatch(controller.messageTarget.textContent, /text.pdf/)
+  }
+})
+
+test("the Trix picker also stops when no eligible image remains", t => {
+  installDataTransfer(t)
+  const controller = guard()
+  const editor = { matches: selector => selector.includes("description-image-upload") }
+  const picker = selection(large, { name: "text.pdf", type: "application/pdf", size: 512 })
+  controller.element = {}
+  Object.assign(picker.target, { hidden: true, parentElement: controller.element, ownerDocument: { activeElement: editor } })
+  controller.select(picker)
+  assert.equal(picker.stopped, true)
+})
+
 test("Trix still handles text and mixed transfers, and other fields keep their paste events", () => {
   for (const files of [[], [large, photo], [photo]]) {
     const event = selection()
-    event.target = { closest: () => true }
+    event.target = { closest: () => ({ matches: () => true }) }
     event.clipboardData = { files }
     guard().accept(event)
     assert.ok(!event.prevented)

@@ -16,7 +16,9 @@ export default class extends Controller {
 
     const files = Array.from(input.files)
     const rejected = files.filter(file => file.size > this.maxBytes)
-    if (rejected.length === files.length) {
+    // Trix appends its hidden picker to the body while the editor keeps focus.
+    const editor = input.hidden && input.parentElement === this.element ? input.ownerDocument.activeElement : null
+    if (rejected.length && !this.hasUsableFile(files, editor)) {
       this.explain(rejected, input.accept?.startsWith("video/"))
       if (this.previousLogos.has(input)) input.files = this.previousLogos.get(input)
       else input.value = ""
@@ -48,13 +50,20 @@ export default class extends Controller {
   accept(event) {
     // Trix replaces selected text even when it rejects every attachment.
     // Stop those transfers early. For mixed transfers Trix checks each file separately.
-    if (!event.file && !event.target.closest("trix-editor")) return
+    const editor = event.file ? null : event.target.closest("trix-editor")
+    if (!event.file && !editor) return
     const files = event.file ? [event.file] : Array.from((event.clipboardData || event.dataTransfer)?.files || [])
-    if (!files.length || files.some(file => file.size <= this.maxBytes)) return
+    const rejected = files.filter(file => file.size > this.maxBytes)
+    if (!rejected.length || this.hasUsableFile(files, editor)) return
 
     event.preventDefault()
     if (!event.file) event.stopImmediatePropagation()
-    this.explain(files)
+    this.explain(rejected)
+  }
+
+  hasUsableFile(files, editor) {
+    const imagesOnly = editor?.matches('trix-editor[data-controller~="description-image-upload"]')
+    return files.some(file => file.size <= this.maxBytes && (!imagesOnly || file.type.startsWith("image/")))
   }
 
   submit(event) {
