@@ -2,47 +2,85 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static values = { maxMib: Number }
-  static targets = ["notice", "message"]
+  static targets = ["notice", "message", "logo"]
+  previousLogos = new WeakMap()
 
   // Capture the selection before a field controller changes the preview or creates a blob.
   select(event) {
     const input = event.target
-    if (input.type !== "file" || !input.files?.length) return
+    if (input.type !== "file") return
+    if (!input.files?.length) {
+      this.previousLogos.delete(input)
+      return
+    }
 
     const files = Array.from(input.files)
     const rejected = files.filter(file => file.size > this.maxBytes)
-    if (!rejected.length) return this.dismiss()
-
-    this.explain(rejected, input.accept?.startsWith("video/"))
     if (rejected.length === files.length) {
-      input.value = ""
+      this.explain(rejected, input.accept?.startsWith("video/"))
+      if (this.previousLogos.has(input)) input.files = this.previousLogos.get(input)
+      else input.value = ""
       event.stopImmediatePropagation()
       return
     }
 
-    const accepted = new DataTransfer()
-    for (const file of files) {
-      if (file.size <= this.maxBytes) accepted.items.add(file)
+    if (rejected.length) {
+      this.explain(rejected)
+      const accepted = new DataTransfer()
+      for (const file of files) {
+        if (file.size <= this.maxBytes) accepted.items.add(file)
+      }
+      input.files = accepted.files
+    } else {
+      this.dismiss()
     }
-    input.files = accepted.files
+
+    // Unlike direct uploads, logos exist only in the file input until submit.
+    if (this.logoTargets.includes(input)) this.previousLogos.set(input, input.files)
+  }
+
+  reset(event) {
+    for (const input of this.logoTargets) {
+      if (input.form === event.target) this.previousLogos.delete(input)
+    }
   }
 
   accept(event) {
-    if (event.file?.size > this.maxBytes) {
+    // Trix replaces selected text even when it rejects every attachment.
+    // Stop those transfers early. For mixed transfers Trix checks each file separately.
+    if (!event.file && !event.target.closest("trix-editor")) return
+    const files = event.file ? [event.file] : Array.from((event.clipboardData || event.dataTransfer)?.files || [])
+    if (!files.length || files.some(file => file.size <= this.maxBytes)) return
+
+    event.preventDefault()
+    if (!event.file) event.stopImmediatePropagation()
+    this.explain(files)
+  }
+
+  submit(event) {
+    const form = event.target
+    if (!this.logoTargets.some(input => input.form === form && !input.disabled && input.files.length)) return
+
+    if (this.multipartBytes(new FormData(form, event.submitter)) > this.maxBytes) {
       event.preventDefault()
-      this.explain([event.file])
+      event.stopImmediatePropagation()
+      this.show(`Logos und Formulardaten sind zusammen zu groß. Bitte weniger oder kleinere Dateien auswählen, damit das Formular unter ${this.maxMibValue} MiB bleibt.`)
     }
   }
 
-  // Direct uploads clear their file inputs. Remaining files share one multipart request.
-  submit(event) {
-    const inputs = Array.from(event.target.elements).filter(input => input.type === "file" && !input.disabled)
-    const bytes = inputs.flatMap(input => Array.from(input.files)).reduce((sum, file) => sum + file.size, 0)
-    if (bytes >= this.maxBytes) {
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      this.show(`Die Dateien sind zusammen zu groß. Bitte weniger Dateien auswählen oder die Dateien verkleinern. Das Formular muss unter ${this.maxMibValue} MiB bleiben.`)
+  multipartBytes(data) {
+    const encoder = new TextEncoder()
+    let bytes = 0
+    for (const [name, value] of data) {
+      // Allow for browser-generated multipart headers and boundaries without reading file contents.
+      bytes += 256 + encoder.encode(name).length
+      if (typeof value === "string") {
+        bytes += encoder.encode(value.replace(/\r\n?|\n/g, "\r\n")).length
+      } else {
+        bytes += value.size + encoder.encode((value.webkitRelativePath || value.name) + value.type).length
+      }
     }
+    return bytes
   }
 
   get maxBytes() {

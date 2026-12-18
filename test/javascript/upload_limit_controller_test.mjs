@@ -13,6 +13,7 @@ const large = { ...photo, name: "poster.jpg", size: limit + 1 }
 function guard() {
   return Object.assign(new UploadLimit(), {
     maxMibValue: 25,
+    logoTargets: [],
     noticeTarget: { hidden: true },
     messageTarget: { textContent: "" }
   })
@@ -82,19 +83,99 @@ test("Trix prevents oversized files before creating an attachment", () => {
   assert.ok(!valid.prevented)
 })
 
-test("a combined form upload leaves room for multipart headers and keeps the selected logos", () => {
+test("oversized paste and drop cannot replace the selected text in Trix", () => {
+  for (const source of ["clipboardData", "dataTransfer"]) {
+    const controller = guard()
+    const event = selection()
+    event.target = { closest: selector => selector === "trix-editor" }
+    event[source] = { files: [large] }
+    controller.accept(event)
+    assert.equal(event.prevented, true)
+    assert.equal(event.stopped, true)
+    assert.match(controller.messageTarget.textContent, /poster.jpg/)
+  }
+})
+
+test("Trix still handles text and mixed transfers, and other fields keep their paste events", () => {
+  for (const files of [[], [large, photo], [photo]]) {
+    const event = selection()
+    event.target = { closest: () => true }
+    event.clipboardData = { files }
+    guard().accept(event)
+    assert.ok(!event.prevented)
+  }
+  const outside = selection()
+  outside.target = { closest: () => null }
+  outside.clipboardData = { files: [large] }
+  guard().accept(outside)
+  assert.ok(!outside.prevented)
+})
+
+test("a rejected logo replacement keeps the last selection until it is cleared", () => {
+  const controller = guard()
+  const event = selection({ ...photo, size: 1024 })
+  const input = event.target
+  const previous = input.files
+  controller.logoTargets = [input]
+  controller.select(event)
+  input.files = [large]
+  controller.select(event)
+  assert.deepEqual(input.files, previous)
+  input.files = []
+  controller.select(event)
+  input.files = [large]
+  controller.select(event)
+  assert.equal(input.value, "")
+})
+
+test("resetting the form forgets an unsaved logo", () => {
+  const controller = guard()
+  const form = {}
+  const event = selection({ ...photo, size: 1024 })
+  event.target.form = form
+  controller.logoTargets = [event.target]
+  controller.select(event)
+  controller.reset({ target: form })
+  event.target.files = [large]
+  controller.select(event)
+  assert.equal(event.target.value, "")
+})
+
+test("a combined form upload includes multipart headers and fields and keeps the selected logos", t => {
   const controller = guard()
   const input = { type: "file", files: [{ ...photo, size: limit / 2 }] }
   const event = selection()
-  event.target = { elements: [input, { ...input }] }
+  const form = {}
+  input.form = form
+  controller.logoTargets = [input]
+  event.target = form
+  // Node's FormData does not have a DOM form constructor.
+  const data = new FormData()
+  t.mock.method(globalThis, "FormData", function() { return data })
+  const logo = new File([new Uint8Array(limit / 2)], "logo.png")
+  data.append("logos[]", logo)
+  data.append("logos[]", logo)
   controller.submit(event)
   assert.equal(event.prevented, true)
   assert.equal(input.files.length, 1)
   assert.match(controller.messageTarget.textContent, /zusammen/)
+
+  data.delete("logos[]")
+  data.append("logo", logo)
   const valid = selection()
-  valid.target = { elements: [input, { type: "text" }] }
+  valid.target = form
   controller.submit(valid)
   assert.ok(!valid.prevented)
+
+  for (const [size, description] of [[limit - 1, ""], [limit - 2048, "ä".repeat(1200)]]) {
+    const nearLimit = selection()
+    nearLimit.target = form
+    input.files = [{ ...photo, size }]
+    data.set("logo", new File([new Uint8Array(size)], "logo.png"))
+    data.set("description", description)
+    controller.submit(nearLimit)
+    assert.equal(nearLimit.prevented, true)
+  }
 })
 
 test("the video field advises compression even if the browser reports no MIME type", () => {

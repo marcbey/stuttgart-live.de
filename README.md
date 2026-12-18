@@ -474,7 +474,9 @@ Wenn beim Laden von Bildvarianten Fehler wie `executable not found: "convert"` a
 
 ### Bilder und Videos hochladen
 
-Im Backend sind pro Direktupload **bis einschließlich 25 MiB** erlaubt (26.214.400 Byte). Größere Dateien meldet der Browser vor dem Hochladen. Eine vorhandene Vorschau und die bisherige Auswahl im Editor bleiben erhalten. Bei einer Mehrfachauswahl werden die passenden Bilder weiterverarbeitet. Beim Sammelimport von Logos teilen sich alle Dateien eine Anfrage. Die Summe muss einschließlich Formulardaten unter der Grenze bleiben. Bei Bedarf die Logos auf mehrere Importe verteilen.
+Im Backend sind pro Direktupload **bis einschließlich 25 MiB** erlaubt (26.214.400 Byte). Größere Dateien meldet der Browser vor dem Hochladen. Eine vorhandene Vorschau und die bisherige Auswahl im Editor bleiben erhalten. Beim Einfügen eines zu großen Bildes bleibt markierter Text stehen. Bei einer Mehrfachauswahl werden die passenden Bilder weiterverarbeitet.
+
+**Logos** werden mit dem Formular übertragen. Beim Sammelimport teilen sich alle Dateien eine Anfrage. Der Browser zählt die Formulardaten mit und reserviert etwas Platz für die Übertragung der einzelnen Felder. Bei einer Warnung die Logos verkleinern oder auf mehrere Importe verteilen. Wird ein zu großer Ersatz ausgewählt, bleibt die vorige Auswahl im Feld erhalten.
 
 **Highlight-Videos** in MP4, MOV oder WebM vor dem Hochladen bei Bedarf kürzen oder stärker komprimieren. FFmpeg erstellt das weboptimierte MP4 erst beim Speichern. Ein 80-MB-Video würde daher bereits beim Upload abgelehnt. Die Grenze gilt für Videos im Hoch- und Querformat, auch in den Homepage-Einstellungen.
 

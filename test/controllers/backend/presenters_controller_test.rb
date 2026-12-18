@@ -72,6 +72,7 @@ class Backend::PresentersControllerTest < ActionDispatch::IntegrationTest
     assert_select "#presenter_topbar_editor_actions button[form='editor_form_presenter']", text: "Save", count: 1
     assert_select "a.button", text: "New", count: 0
     assert_select "a.button", text: "Import Logos", count: 1
+    assert_select "input[type='file'][name='presenter[logo]'][data-upload-limit-target='logo']"
   end
 
   test "presenter search is case insensitive" do
@@ -207,6 +208,7 @@ class Backend::PresentersControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Präsentatoren gesammelt importieren"
     assert_includes response.body, "Mehrere Logos auswählen"
     assert_includes response.body, "Verzeichnis auswählen"
+    assert_select "input[type='file'][multiple][data-upload-limit-target='logo']", count: 2
   end
 
   test "backend user can bulk create presenters from multiple logos" do

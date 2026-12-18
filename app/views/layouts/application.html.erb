@@ -108,7 +108,10 @@
     <% if backend_context %>
       <% body_controllers << "upload-limit" %>
       data-upload-limit-max-mib-value="<%= DirectUploadLimit::MAX_MIB %>"
-      data-action="change->upload-limit#select:capture trix-file-accept->upload-limit#accept:capture submit->upload-limit#submit:capture"
+      data-action="change->upload-limit#select:capture
+                   paste->upload-limit#accept:capture drop->upload-limit#accept:capture
+                   trix-file-accept->upload-limit#accept:capture
+                   reset->upload-limit#reset:capture submit->upload-limit#submit:capture"
     <% end %>
     <% body_controllers << "scroll-top" %>
     data-controller="<%= body_controllers.join(" ") %>"
