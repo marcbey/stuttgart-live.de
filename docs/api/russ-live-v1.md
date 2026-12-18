@@ -25,7 +25,20 @@ Für jede Umgebung einen eigenen zufälligen Schlüssel erzeugen, beispielsweise
 mit `openssl rand -hex 32` (64 Hex-Zeichen), und sicher an den Integrationspartner
 übergeben. Die App akzeptiert nur konfigurierte Zeichenketten mit mindestens
 32 Bytes. Diese Längenprüfung ersetzt keine zufällige Erzeugung.
-In den Rails-Credentials wird der Wert so hinterlegt:
+Der reguläre GitHub-Ablauf verwendet getrennte Environment-Secrets:
+
+| GitHub-Environment | Secret | Laufzeitvariable in der App |
+| --- | --- | --- |
+| `staging` | `STAGING_RUSS_LIVE_API_TOKEN` | `RUSS_LIVE_API_TOKEN` |
+| `production` | `RUSS_LIVE_API_TOKEN` | `RUSS_LIVE_API_TOKEN` |
+
+Die Übergabe erfolgt erst im jeweiligen Deployment-Schritt, nicht beim Image-Bau.
+Staging übernimmt ausschließlich seinen ausdrücklich gesetzten Schlüssel.
+Fehlt der Wert oder ist er zu kurz, bricht die Vorbereitung vor dem Deploy ab.
+Die bestehenden Freigaberegeln bleiben bestehen. Das Einrichten eines Secrets
+allein startet keinen Deploy und ändert keinen laufenden Container.
+
+Alternativ kann die App den Wert aus Rails-Credentials lesen:
 
 ```yaml
 russ_live_api:
@@ -36,10 +49,10 @@ Produktion verwendet `config/credentials.yml.enc`, Staging
 `config/credentials/staging.yml.enc`. Die bestehenden Credential- und
 GitHub-Freigabeabläufe aus der README gelten weiterhin. Die Implementierung
 enthält keinen voreingestellten Schlüssel. Als Fallback liest die App
-`RUSS_LIVE_API_TOKEN` aus ihrer Prozessumgebung; ein vorhandener Credential-Wert
-hat Vorrang. Die aktuellen Deployment-Dateien reichen diese zusätzliche
-Umgebungsvariable nicht automatisch weiter, daher dort die Credentials verwenden.
-Ein fehlender oder zu kurzer konfigurierter Schlüssel sperrt die API mit 503.
+`RUSS_LIVE_API_TOKEN` aus ihrer Prozessumgebung. Ein vorhandener Credential-Wert
+hat Vorrang: keinen abweichenden alten Wert dort belassen, wenn die
+Environment-Secrets genutzt werden. Ein fehlender oder zu kurzer effektiver
+Schlüssel sperrt die API mit 503.
 
 Zum Schlüsselwechsel den Wert in der jeweiligen Geheimnisverwaltung ändern und
 die App über den vorgesehenen Ablauf neu starten beziehungsweise deployen.
@@ -48,6 +61,39 @@ Wert erhalten. Bei einem rollenden Deployment kann vorübergehend noch eine alte
 Instanz laufen. Alte Schlüssel sind erst nach Abschluss des Rollouts vollständig
 ungültig. Es gibt aktuell einen Schlüssel pro Umgebung, keine separaten
 Client-Konten oder überlappende Schlüsselgültigkeit.
+
+## Aufrufe durch Russ Team
+
+Russ Team speichert den erhaltenen Schlüssel in seiner serverseitigen
+Geheimnisverwaltung, getrennt nach Umgebung. Die folgenden Beispiele erwarten
+ihn in der Prozessvariable `RUSS_LIVE_API_TOKEN`; der Wert wird über Standardeingabe
+an curl übergeben und nicht in dessen Argumentliste geschrieben.
+
+Produktion:
+
+```bash
+printf 'X-Russ-Live-Api-Key: %s\n' "$RUSS_LIVE_API_TOKEN" |
+  curl --fail-with-body --silent --show-error \
+    --user-agent 'RussTeam/1.0' --header @- \
+    'https://stuttgart-live.de/api/v1/russ-live/events?from=2027-01-01&to=2027-12-31'
+```
+
+Staging verwendet seinen eigenen API-Schlüssel. `STAGING_HTTP_AUTH` enthält
+zusätzlich den bestehenden Basic-Auth-Zugang als `Benutzer:Passwort`:
+
+```bash
+printf 'X-Russ-Live-Api-Key: %s\n' "$RUSS_LIVE_API_TOKEN" |
+  curl --fail-with-body --silent --show-error \
+    --user-agent 'RussTeam/1.0' --header @- --user "$STAGING_HTTP_AUTH" \
+    'https://staging.stuttgart-live.de/api/v1/russ-live/events?from=2027-01-01&to=2027-12-31'
+```
+
+Für eine interaktive Staging-Probe kann `--user "$STAGING_USER"` nur den
+Benutzernamen übergeben; curl fragt das Passwort dann verdeckt ab.
+Die Aufrufe funktionieren erst, wenn die API samt Secret-Übergabe in der
+jeweiligen Umgebung über den vorgesehenen Ablauf ausgerollt wurde.
+Ein API-Schlüssel ersetzt keinen Staging-Basic-Auth-Zugang. Fehlende Basic Auth
+kann schon vor Rails eine HTML-Fehlerantwort liefern.
 
 ## Lokal aufrufen
 

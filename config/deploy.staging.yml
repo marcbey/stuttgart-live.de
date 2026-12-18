@@ -42,6 +42,7 @@ env:
   secret:
     - RAILS_MASTER_KEY
     - MEDIA_PROXY_SECRET
+    - RUSS_LIVE_API_TOKEN
     - STAGING_BASIC_AUTH_HTPASSWD
     - DB_PASSWORD
   clear:

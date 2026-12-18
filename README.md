@@ -466,16 +466,21 @@ und die vorhandenen Event-/Reihendaten. Die Antwort ist vollständig und hat kei
 Seitennavigation. Das Limit beträgt 60 Anfragen pro IP und Minute; Fehler liefern
 400, 401, 429 oder 5xx und dürfen keinen lokalen Bestand ersetzen.
 
-Jeder Abruf benötigt den geheimen Header `X-Russ-Live-Api-Key`. Den Schlüssel
-unter `russ_live_api.token` in den Rails-Credentials der jeweiligen Umgebung
-hinterlegen; lokal ist auch `RUSS_LIVE_API_TOKEN` als Fallback möglich.
-Credentials haben Vorrang. Einen zufälligen Schlüssel mit mindestens 32 Bytes
+Jeder Abruf benötigt den geheimen Header `X-Russ-Live-Api-Key`. Der GitHub-Ablauf
+übergibt `STAGING_RUSS_LIVE_API_TOKEN` aus dem Environment `staging` beziehungsweise
+`RUSS_LIVE_API_TOKEN` aus `production` als geheime Laufzeitvariable
+`RUSS_LIVE_API_TOKEN` an die App. Diese Werte müssen getrennt eingerichtet sein;
+ohne ausreichend langen Wert bricht die Deployment-Vorbereitung ab.
+Alternativ liest die App `russ_live_api.token` aus Rails-Credentials; ein dort
+vorhandener Wert hat Vorrang und muss mit dem Integrationspartner übereinstimmen.
+Einen zufälligen Schlüssel mit mindestens 32 Bytes
 verwenden, etwa 64 Hex-Zeichen aus `openssl rand -hex 32`, und ausschließlich
 serverseitig beim autorisierten Dienst speichern. Ohne ausreichend langen
 konfigurierten Schlüssel bleibt die API geschlossen (503); ein fehlender oder
 falscher Client-Schlüssel führt zu 401. Staging verwendet einen eigenen Schlüssel
-und benötigt zusätzlich den bestehenden Basic-Auth-Zugang. Einrichtung und
-Schlüsselwechsel beschreibt der API-Vertrag.
+und benötigt zusätzlich den bestehenden Basic-Auth-Zugang. Einrichtung,
+Schlüsselwechsel und konkrete Aufrufe für beide Umgebungen beschreibt der
+[API-Vertrag](docs/api/russ-live-v1.md#aufrufe-durch-russ-team).
 
 Russ Team darf seinen Bestand im Zeitraum erst nach einem erfolgreichen,
 vollständig geprüften Abruf übernehmen; bei Fehlern behält es seine Daten.

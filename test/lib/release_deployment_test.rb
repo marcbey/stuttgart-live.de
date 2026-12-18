@@ -10,6 +10,7 @@ class ReleaseDeploymentTest < ActiveSupport::TestCase
       env = {
         "GITHUB_REPOSITORY" => "marcbey/stuttgart-live.de", "GH_TOKEN" => "test-registry-token", "RUNNER_TEMP" => root,
         "STAGING_RAILS_MASTER_KEY" => "s" * 32, "STAGING_MEDIA_PROXY_SECRET" => "m" * 64,
+        "STAGING_RUSS_LIVE_API_TOKEN" => "a" * 64, "RUSS_LIVE_API_TOKEN" => "INHERITED_PRODUCTION",
         "STAGING_PEER_RAILS_MASTER_KEY" => "p" * 32, "STAGING_HTTP_AUTH" => "stage:synthetic-password",
         "STAGING_DB_PASSWORD" => "d" * 32, "STAGING_BASIC_AUTH_HTPASSWD" => "stage:synthetic-test-hash",
         "STAGING_SSH_PRIVATE_KEY" => "synthetic-key\n", "STAGING_KAMAL_REGISTRY_PULL_PASSWORD" => "test-pull-token",
@@ -23,14 +24,67 @@ class ReleaseDeploymentTest < ActiveSupport::TestCase
         deployment.prepare!
         abort 'wrong key' unless ENV.fetch('RAILS_MASTER_KEY') == ENV.fetch('STAGING_RAILS_MASTER_KEY')
         abort 'wrong db' unless ENV.fetch('DB_PASSWORD') == ENV.fetch('STAGING_DB_PASSWORD')
+        abort 'wrong API token' unless ENV.fetch('RUSS_LIVE_API_TOKEN') == ENV.fetch('STAGING_RUSS_LIVE_API_TOKEN')
         abort 'wrong auth' unless ENV.fetch('STAGING_BASIC_AUTH_HTPASSWD') == 'stage:synthetic-test-hash'
         abort 'wrong profile' unless ENV.fetch('APP_ENVIRONMENT') == 'staging'
         abort 'secret file mode' unless (File.stat('.kamal/secrets.staging').mode & 0777) == 0600
+        secrets = File.read('.kamal/secrets.staging')
+        abort 'missing API token mapping' unless secrets.include?('RUSS_LIVE_API_TOKEN=$RUSS_LIVE_API_TOKEN')
+        abort 'API token written in plaintext' if secrets.include?(ENV.fetch('RUSS_LIVE_API_TOKEN'))
+        [nil, '', 'a' * 31].each do |invalid|
+          ENV['STAGING_RUSS_LIVE_API_TOKEN'] = invalid
+          begin
+            deployment.prepare!
+            abort 'missing or short staging token accepted'
+          rescue Ops::ReleaseSupport::Error
+          end
+        end
+        ENV['STAGING_RUSS_LIVE_API_TOKEN'] = 'a' * 32
+        deployment.prepare!
+        abort 'minimum API token rejected' unless ENV.fetch('RUSS_LIVE_API_TOKEN') == 'a' * 32
       RUBY
       script = Rails.root.join("script/ops/deploy_release.rb").to_s
       out, err, status = Open3.capture3(env, "mise", "exec", "--", "bundle", "exec", "ruby", "-e", code, script, root)
       assert status.success?, out + err
       assert_not_includes out + err, "INHERITED_PRODUCTION"
+    end
+  end
+
+  test "production passes its own API token to Kamal without writing the value into the secret mapping" do
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, ".kamal"))
+      FileUtils.mkdir_p(File.join(root, "config"))
+      File.write(File.join(root, "config/deploy.yml"), "service: stuttgart_live_de\n")
+      env = {
+        "GITHUB_REPOSITORY" => "marcbey/stuttgart-live.de", "GH_TOKEN" => "test-registry-token", "RUNNER_TEMP" => root,
+        "RAILS_MASTER_KEY" => "p" * 32, "MEDIA_PROXY_SECRET" => "m" * 64, "DB_PASSWORD" => "d" * 32,
+        "KAMAL_SSH_PRIVATE_KEY" => "synthetic-key\n", "KAMAL_REGISTRY_PULL_PASSWORD" => "test-pull-token",
+        "RUSS_LIVE_API_TOKEN" => "b" * 64, "STAGING_RUSS_LIVE_API_TOKEN" => "a" * 64, "PRODUCTION_DOMAIN_MODE" => "live"
+      }
+      code = <<~'RUBY'
+        require ARGV.shift
+        root = ARGV.shift
+        Dir.chdir(root)
+        deployment = Ops::ReleaseDeployment.new(destination: 'hetzner', ssh_directory: File.join(root, 'ssh'))
+        deployment.prepare!
+        abort 'wrong API token' unless ENV.fetch('RUSS_LIVE_API_TOKEN') == 'b' * 64
+        secrets = File.read('.kamal/secrets.hetzner')
+        abort 'missing API token mapping' unless secrets.include?('RUSS_LIVE_API_TOKEN=$RUSS_LIVE_API_TOKEN')
+        abort 'API token written in plaintext' if secrets.include?(ENV.fetch('RUSS_LIVE_API_TOKEN'))
+        abort 'secret file mode' unless (File.stat('.kamal/secrets.hetzner').mode & 0777) == 0600
+        [nil, '', 'b' * 31].each do |invalid|
+          ENV['RUSS_LIVE_API_TOKEN'] = invalid
+          begin
+            deployment.prepare!
+            abort 'missing or short production token accepted'
+          rescue Ops::ReleaseSupport::Error
+          end
+        end
+      RUBY
+      out, err, status = Open3.capture3(env, "mise", "exec", "--", "bundle", "exec", "ruby", "-e", code,
+        Rails.root.join("script/ops/deploy_release.rb").to_s, root)
+      assert status.success?, out + err
+      assert_not_includes out + err, env.fetch("RUSS_LIVE_API_TOKEN")
     end
   end
 
