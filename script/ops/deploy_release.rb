@@ -41,6 +41,7 @@ module Ops
         required("KAMAL_SSH_PRIVATE_KEY", multiline: true)
         prepare_production_domain!
       end
+      prepare_api_token!
       ENV["APP_ENVIRONMENT"] = destination == "staging" ? "staging" : "production"
       ENV["SENTRY_ENVIRONMENT"] = ENV.fetch("APP_ENVIRONMENT")
       ENV["KAMAL_DESTINATION"] = destination
@@ -57,6 +58,7 @@ module Ops
       File.open(File.join(@ssh_directory, "known_hosts"), "a", 0o600) { |file| file.puts host_key }
       ENV["KAMAL_SSH_KEY_PATH"] = @key_path
       secrets = %w[KAMAL_REGISTRY_PUSH_TOKEN KAMAL_REGISTRY_PULL_PASSWORD RAILS_MASTER_KEY MEDIA_PROXY_SECRET] + database_keys
+      secrets << "RUSS_LIVE_API_TOKEN" if project == "stuttgart_live_de"
       secrets << "STAGING_BASIC_AUTH_HTPASSWD" if destination == "staging"
       secrets.concat(%w[SSL_CERTIFICATE_PEM SSL_PRIVATE_KEY_PEM]) if destination == "hetzner" && HetznerDeployConfig.production_preissued_tls?
       File.open(".kamal/secrets.#{destination}", "w", 0o600) { |file| secrets.each { |key| file.puts "#{key}=$#{key}" } }
@@ -119,6 +121,16 @@ module Ops
     end
 
     private
+
+    def prepare_api_token!
+      return unless project == "stuttgart_live_de"
+
+      key = destination == "staging" ? "STAGING_RUSS_LIVE_API_TOKEN" : "RUSS_LIVE_API_TOKEN"
+      token = required(key)
+      raise ReleaseSupport::Error, "API-Schlüssel benötigt mindestens 32 Bytes: #{key}" if token.strip.bytesize < 32
+
+      ENV["RUSS_LIVE_API_TOKEN"] = token.strip
+    end
 
     def prepare_production_domain!
       mode = HetznerDeployConfig.production_domain_mode

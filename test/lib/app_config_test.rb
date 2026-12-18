@@ -174,6 +174,25 @@ class AppConfigTest < ActiveSupport::TestCase
     end
   end
 
+  test "API token prefers encrypted credentials over environment" do
+    with_env("RUSS_LIVE_API_TOKEN" => "environment-token") do
+      with_credentials(russ_live_api: { token: "credentials-token" }) do
+        assert_equal "credentials-token", AppConfig.russ_live_api_token
+      end
+    end
+  end
+
+  test "API token falls back to environment without a built-in default" do
+    with_credentials({}) do
+      with_env("RUSS_LIVE_API_TOKEN" => "  environment-token  ") do
+        assert_equal "environment-token", AppConfig.russ_live_api_token
+      end
+      with_env("RUSS_LIVE_API_TOKEN" => nil) do
+        assert_nil AppConfig.russ_live_api_token
+      end
+    end
+  end
+
   private
 
   def with_credentials(values, &block)

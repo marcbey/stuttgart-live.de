@@ -59,6 +59,7 @@ env:
     - RAILS_MASTER_KEY
     - DB_PASSWORD
     - MEDIA_PROXY_SECRET
+    - RUSS_LIVE_API_TOKEN
   clear:
     APP_ENVIRONMENT: production
     APP_ALLOWED_HOSTS: <%= HetznerDeployConfig.production_hosts.join(",") %>

@@ -141,6 +141,7 @@ jobs:
           SSL_CERTIFICATE_PEM: ${{ secrets.SSL_CERTIFICATE_PEM }}
           SSL_PRIVATE_KEY_PEM: ${{ secrets.SSL_PRIVATE_KEY_PEM }}
           RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+          RUSS_LIVE_API_TOKEN: ${{ secrets.RUSS_LIVE_API_TOKEN }}
           MEDIA_PROXY_SECRET: ${{ secrets.MEDIA_PROXY_SECRET }}
           KAMAL_SSH_PRIVATE_KEY: ${{ secrets.KAMAL_SSH_PRIVATE_KEY }}
           KAMAL_REGISTRY_PULL_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PULL_PASSWORD }}

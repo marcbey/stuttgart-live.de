@@ -94,6 +94,7 @@ class DeploymentWorkflowsTest < ActiveSupport::TestCase
     assert_equal "${{ needs.prepare.outputs.manifest_sha256 }}", promotion.dig("env", "RELEASE_EXPECTED_MANIFEST_SHA256")
     assert_equal "${{ needs.prepare.outputs.production_sha256 }}", promotion.dig("env", "RELEASE_EXPECTED_PRODUCTION_SHA256")
     assert_equal "${{ needs.prepare.outputs.mode }}", promotion.dig("env", "RELEASE_MODE")
+    assert_equal "${{ secrets.RUSS_LIVE_API_TOKEN }}", promotion.dig("env", "RUSS_LIVE_API_TOKEN")
   end
 
   test "production promotes without rebuilding replacing image tags or rebooting the shared proxy" do
@@ -123,6 +124,7 @@ class DeploymentWorkflowsTest < ActiveSupport::TestCase
     deploy = steps.index { |step| step["run"].to_s.include?("stage_release.rb") }
     assert download, "staging must consume the image from its successful CI run"
     assert source < download && download < image && image < runtime && runtime < deploy
+    assert_equal "${{ secrets.STAGING_RUSS_LIVE_API_TOKEN }}", steps.fetch(deploy).dig("env", "STAGING_RUSS_LIVE_API_TOKEN")
     assert_equal "${{ steps.source.outputs.ci_run_id }}", steps.fetch(download).dig("with", "run-id")
     assert_equal "main-image", steps.fetch(download).dig("with", "name")
     assert_not steps.any? { |step| step["uses"].to_s.start_with?("docker/build-push-action") }

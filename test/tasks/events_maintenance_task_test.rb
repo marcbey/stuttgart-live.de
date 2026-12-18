@@ -94,12 +94,15 @@ class EventsMaintenanceTaskTest < ActiveSupport::TestCase
       source_snapshot: {}
     )
     expected_updated_count = Event.where.not(published_at: nil).count
+    previous_api_update = published_event.public_api_updated_at
+    travel 1.hour
 
     output = capture_io do
       Rake::Task["events:maintenance:reset_published_at"].invoke
     end.first
 
     assert_nil published_event.reload.published_at
+    assert_operator published_event.public_api_updated_at, :>, previous_api_update
     assert_nil review_event.reload.published_at
     assert_includes output, "Event-Veröffentlichungsdaten zurückgesetzt."
     assert_includes output, "events_updated=#{expected_updated_count}"

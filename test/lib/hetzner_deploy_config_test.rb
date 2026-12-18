@@ -24,6 +24,8 @@ class HetznerDeployConfigTest < ActiveSupport::TestCase
   test "the shared proxy uses the same local journal in staging and production" do
     %w[hetzner staging].each do |destination|
       raw = render_deploy_config(destination:)
+      assert_includes raw.dig("env", "secret"), "RUSS_LIVE_API_TOKEN"
+      assert_not raw.dig("env", "clear").key?("RUSS_LIVE_API_TOKEN")
       assert_equal "", raw.dig("proxy", "run", "log_max_size")
       assert_equal "syslog", raw.dig("proxy", "run", "options", "log-driver")
       config = Kamal::Configuration.new(raw.symbolize_keys, destination:)

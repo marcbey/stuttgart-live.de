@@ -82,6 +82,7 @@ jobs:
           RELEASE_CI_RUN_ID: ${{ steps.source.outputs.ci_run_id }}
           RELEASE_DIGEST: ${{ steps.image.outputs.digest }}
           STAGING_RAILS_MASTER_KEY: ${{ secrets.STAGING_RAILS_MASTER_KEY }}
+          STAGING_RUSS_LIVE_API_TOKEN: ${{ secrets.STAGING_RUSS_LIVE_API_TOKEN }}
           STAGING_PEER_RAILS_MASTER_KEY: ${{ secrets.STAGING_PEER_RAILS_MASTER_KEY }}
           STAGING_MEDIA_PROXY_SECRET: ${{ secrets.STAGING_MEDIA_PROXY_SECRET }}
           STAGING_BASIC_AUTH_HTPASSWD: ${{ secrets.STAGING_BASIC_AUTH_HTPASSWD }}

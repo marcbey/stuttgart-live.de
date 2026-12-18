@@ -22,7 +22,8 @@ namespace :events do
     task reset_published_at: :environment do
       relation = Event.where.not(published_at: nil)
       updated_count = relation.count
-      relation.update_all(published_at: nil, updated_at: Time.current)
+      now = Time.current
+      relation.update_all(published_at: nil, updated_at: now, public_api_updated_at: now)
 
       puts "Event-Veröffentlichungsdaten zurückgesetzt."
       puts "events_updated=#{updated_count}"
