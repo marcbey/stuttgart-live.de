@@ -2,9 +2,9 @@
 
 Russ Team kann das bisherige HTML-Auslesen durch einen serverseitigen GET auf
 `/api/v1/russ-live/events?from=2027-01-01&to=2027-12-31` ersetzen.
-Die API ist öffentlich und ausschließlich lesend; ein API-Schlüssel ist nicht nötig.
-Produktion verwendet `https://stuttgart-live.de`. Staging bleibt durch den
-bestehenden Basic-Auth-Zugriffsschutz geschützt.
+Die API ist ausschließlich lesend und nur mit gültigem API-Schlüssel erreichbar.
+Produktion verwendet `https://stuttgart-live.de`. Staging benötigt zusätzlich
+den bestehenden Basic-Auth-Zugang.
 
 Die maschinenlesbare Definition steht in [russ-live-v1.openapi.yaml](russ-live-v1.openapi.yaml).
 Sie verwendet [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html).
@@ -12,15 +12,60 @@ Sie verwendet [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html).
 [leere Antwort](examples/russ-live-empty.json) und ein
 [Fehlerbeispiel](examples/russ-live-error.json) liegen daneben.
 
+## Zugang einrichten
+
+Jede Anfrage sendet den geheimen Schlüssel im Header `X-Russ-Live-Api-Key`.
+Er gehört ausschließlich in die serverseitige Geheimnisverwaltung des
+autorisierten Dienstes, niemals in Browser-JavaScript, URLs oder das Repository.
+Über das Netzwerk ausschließlich HTTPS verwenden. Der Besitz des Schlüssels
+berechtigt zum Abruf; der Name des Clients oder dessen User-Agent wird nicht
+als Identitätsnachweis verwendet. Website-Sitzungen gewähren keinen Zugriff.
+
+Für jede Umgebung einen eigenen zufälligen Schlüssel erzeugen, beispielsweise
+mit `openssl rand -hex 32` (64 Hex-Zeichen), und sicher an den Integrationspartner
+übergeben. Die App akzeptiert nur konfigurierte Zeichenketten mit mindestens
+32 Bytes. Diese Längenprüfung ersetzt keine zufällige Erzeugung.
+In den Rails-Credentials wird der Wert so hinterlegt:
+
+```yaml
+russ_live_api:
+  token: <geheimer Schlüssel dieser Umgebung>
+```
+
+Produktion verwendet `config/credentials.yml.enc`, Staging
+`config/credentials/staging.yml.enc`. Die bestehenden Credential- und
+GitHub-Freigabeabläufe aus der README gelten weiterhin. Die Implementierung
+enthält keinen voreingestellten Schlüssel. Als Fallback liest die App
+`RUSS_LIVE_API_TOKEN` aus ihrer Prozessumgebung; ein vorhandener Credential-Wert
+hat Vorrang. Die aktuellen Deployment-Dateien reichen diese zusätzliche
+Umgebungsvariable nicht automatisch weiter, daher dort die Credentials verwenden.
+Ein fehlender oder zu kurzer konfigurierter Schlüssel sperrt die API mit 503.
+
+Zum Schlüsselwechsel den Wert in der jeweiligen Geheimnisverwaltung ändern und
+die App über den vorgesehenen Ablauf neu starten beziehungsweise deployen.
+Anschließend akzeptiert sie nur den neuen Schlüssel; der Client muss denselben
+Wert erhalten. Bei einem rollenden Deployment kann vorübergehend noch eine alte
+Instanz laufen. Alte Schlüssel sind erst nach Abschluss des Rollouts vollständig
+ungültig. Es gibt aktuell einen Schlüssel pro Umgebung, keine separaten
+Client-Konten oder überlappende Schlüsselgültigkeit.
+
 ## Lokal aufrufen
+
+Einen eigenen Entwicklungsschlüssel in beiden Terminals als
+`RUSS_LIVE_API_TOKEN` setzen. Falls bereits ein Credential-Wert vorhanden ist,
+verwendet die App diesen; der Client muss dann denselben Wert senden.
 
 ```bash
 mise exec -- bin/rails db:migrate
 mise exec -- bin/dev
 # In einem zweiten Terminal:
 curl --fail-with-body --silent --show-error \
+  --header "X-Russ-Live-Api-Key: $RUSS_LIVE_API_TOKEN" \
   'http://localhost:3000/api/v1/russ-live/events?from=2027-01-01&to=2027-12-31'
 ```
+
+Auf Staging den Header unverändert senden und zusätzlich HTTP Basic Auth
+verwenden. Der API-Schlüssel belegt deshalb nicht den `Authorization`-Header.
 
 `from` und `to` sind Pflichtparameter: jeweils ein einzelnes gültiges Datum
 `YYYY-MM-DD`, Jahr 0001–9999, `from <= to`. Beide Grenzen gehören zum Zeitraum.
@@ -112,12 +157,28 @@ HTTP 200 mit `total: 0` und `events: []`. Fehler enthalten ausschließlich
 | HTTP | `error.code` | Bedeutung |
 | --- | --- | --- |
 | 400 | `invalid_date_range` | Fehlendes/ungültiges Datum oder umgekehrter Zeitraum. |
+| 401 | `unauthorized` | API-Schlüssel fehlt oder ist falsch. Schlüsselkonfiguration prüfen; den lokalen Bestand behalten. |
 | 429 | `rate_limit_exceeded` | Mehr als 60 Abrufe pro IP innerhalb von 60 Sekunden; `Retry-After: 60`. |
-| 503 | `temporarily_unavailable` | Datenbank nicht erreichbar oder Datenbankabfrage fehlgeschlagen; `Retry-After: 60`. |
+| 503 | `temporarily_unavailable` | Server-Schlüssel nicht gültig konfiguriert, Datenbank nicht erreichbar oder Datenbankabfrage fehlgeschlagen; `Retry-After: 60`. |
 | 500 | `internal_error` | Anderer technischer Fehler. |
 
-Das Abruflimit verwendet Rails' vorhandenen Cache, in Produktion Solid Cache;
-auch ungültige Anfragen zählen. Nach 429/503 mindestens `Retry-After` abwarten,
+Das Abruflimit verwendet Rails' vorhandenen Cache, in Produktion Solid Cache
+in der separaten Cache-Datenbank. Gespeichert wird nur ein Zähler pro IP für diese
+Controller-Schnittstelle, unabhängig vom Datumsbereich. Die erste Anfrage startet
+ein festes 60-Sekunden-Fenster; weitere Anfragen verlängern es nicht. Auch ungültige
+und nicht authentifizierte Anfragen zählen. Ab dem 61. Abruf gilt 429;
+`Retry-After: 60` ist eine konservative Wartezeit, keine sekundengenaue Restzeit.
+Die Prüfung läuft vor der Authentifizierung, sodass ein überschrittenes Limit
+auch eine Anfrage ohne Schlüssel mit 429 beantwortet.
+
+Solid Cache teilt den Zähler zwischen den App-Prozessen. Cache-Löschung oder
+Verdrängung kann ihn zurücksetzen. Bei bestimmten vorübergehenden Cache-Fehlern
+kann die Zählung ausfallen und das Limit vorübergehend nicht greifen. Die
+Authentifizierung ist davon unabhängig: Ohne gültigen Schlüssel werden auch
+dann keine Veranstaltungsdaten geliefert. Weder Schlüsselprüfungen noch
+JSON-Antworten werden zwischengespeichert.
+
+Nach 429/503 mindestens `Retry-After` abwarten,
 sonst mit begrenzten Wiederholungen und wachsendem Abstand erneut versuchen.
 Der normale Abgleich benötigt nur einen Abruf pro geplantem Intervall.
 Vorgeschaltete Infrastruktur kann eigene Fehlerantworten (auch HTML) liefern;

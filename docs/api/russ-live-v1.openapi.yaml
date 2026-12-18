@@ -6,13 +6,15 @@ info:
     Lesender vollständiger öffentlicher Bestand des angefragten Berliner
     Datumsbereichs. Erst nach HTTP 200 und vollständiger Validierung atomar
     übernehmen; bei Fehlern den bisherigen Bestand behalten. Keine Pagination.
+    Zugriff nur mit serverseitigem API-Schlüssel im Header X-Russ-Live-Api-Key.
     Siehe russ-live-v1.md für die verbindliche Abgleichsemantik.
 servers:
   - url: https://stuttgart-live.de
     description: Produktion
   - url: http://localhost:3000
     description: Lokale Entwicklung
-security: []
+security:
+  - RussLiveApiKey: []
 paths:
   /api/v1/russ-live/events:
     get:
@@ -65,6 +67,21 @@ paths:
               examples:
                 invalidRange:
                   externalValue: examples/russ-live-error.json
+        '401':
+          description: API-Schlüssel fehlt oder ist falsch; bisherigen Bestand behalten.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: 'ApiKey realm="russ-live"'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: unauthorized
+                  message: Ein gültiger API-Schlüssel ist erforderlich.
         '429':
           description: Abruflimit überschritten; bisherigen Bestand behalten.
           headers:
@@ -75,7 +92,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '503':
-          description: Datenbank nicht verfügbar oder Abfrage fehlgeschlagen.
+          description: Server-Schlüssel nicht gültig konfiguriert oder Datenbank nicht verfügbar.
           headers:
             Retry-After:
               $ref: '#/components/headers/RetryAfter'
@@ -90,6 +107,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 components:
+  securitySchemes:
+    RussLiveApiKey:
+      type: apiKey
+      in: header
+      name: X-Russ-Live-Api-Key
+      description: >-
+        Geheimer Schlüssel des autorisierten Dienstes, ausschließlich serverseitig
+        speichern und über HTTPS senden. Auf Staging zusätzlich HTTP Basic Auth.
   headers:
     RetryAfter:
       description: Wartezeit vor dem nächsten Versuch in Sekunden.
@@ -175,7 +200,7 @@ components:
           properties:
             code:
               type: string
-              enum: [invalid_date_range, rate_limit_exceeded, temporarily_unavailable, internal_error]
+              enum: [invalid_date_range, unauthorized, rate_limit_exceeded, temporarily_unavailable, internal_error]
             message:
               type: string
               minLength: 1

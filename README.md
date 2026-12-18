@@ -464,7 +464,18 @@ veröffentlichten RUSS-Live-Einzeltermine im eingeschlossenen Berliner Datumsber
 Sie verwendet dieselbe Veranstalterzuordnung wie `/russ-live`, stabile Termin-IDs
 und die vorhandenen Event-/Reihendaten. Die Antwort ist vollständig und hat keine
 Seitennavigation. Das Limit beträgt 60 Anfragen pro IP und Minute; Fehler liefern
-400, 429 oder 5xx und dürfen keinen lokalen Bestand ersetzen.
+400, 401, 429 oder 5xx und dürfen keinen lokalen Bestand ersetzen.
+
+Jeder Abruf benötigt den geheimen Header `X-Russ-Live-Api-Key`. Den Schlüssel
+unter `russ_live_api.token` in den Rails-Credentials der jeweiligen Umgebung
+hinterlegen; lokal ist auch `RUSS_LIVE_API_TOKEN` als Fallback möglich.
+Credentials haben Vorrang. Einen zufälligen Schlüssel mit mindestens 32 Bytes
+verwenden, etwa 64 Hex-Zeichen aus `openssl rand -hex 32`, und ausschließlich
+serverseitig beim autorisierten Dienst speichern. Ohne ausreichend langen
+konfigurierten Schlüssel bleibt die API geschlossen (503); ein fehlender oder
+falscher Client-Schlüssel führt zu 401. Staging verwendet einen eigenen Schlüssel
+und benötigt zusätzlich den bestehenden Basic-Auth-Zugang. Einrichtung und
+Schlüsselwechsel beschreibt der API-Vertrag.
 
 Russ Team darf seinen Bestand im Zeitraum erst nach einem erfolgreichen,
 vollständig geprüften Abruf übernehmen; bei Fehlern behält es seine Daten.

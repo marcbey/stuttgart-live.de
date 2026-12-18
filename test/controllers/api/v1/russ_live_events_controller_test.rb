@@ -2,8 +2,13 @@ require "test_helper"
 
 class RussLiveEventsApiTest < ActionDispatch::IntegrationTest
   PATH = "/api/v1/russ-live/events"
+  API_TOKEN = "synthetic-russ-team-token-" + ("a" * 40)
 
   setup do
+    @original_credentials = Rails.application.method(:credentials)
+    @original_api_token = ENV["RUSS_LIVE_API_TOKEN"]
+    Rails.application.define_singleton_method(:credentials) { {} }
+    ENV["RUSS_LIVE_API_TOKEN"] = API_TOKEN
     travel_to Time.utc(2026, 12, 18, 10)
     AppSetting.find_or_initialize_by(key: AppSetting::SKS_PROMOTER_IDS_KEY).update!(value: [ "382", "10135" ])
     AppSetting.reset_cache!
@@ -11,6 +16,8 @@ class RussLiveEventsApiTest < ActionDispatch::IntegrationTest
   end
 
   teardown do
+    Rails.application.define_singleton_method(:credentials, @original_credentials)
+    @original_api_token.nil? ? ENV.delete("RUSS_LIVE_API_TOKEN") : ENV["RUSS_LIVE_API_TOKEN"] = @original_api_token
     AppSetting.reset_cache!
     travel_back
   end
@@ -157,7 +164,7 @@ class RussLiveEventsApiTest < ActionDispatch::IntegrationTest
   test "missing malformed and reversed dates are JSON errors" do
     [ {}, { from: "2027-01-01" }, { to: "2027-01-01" },
       { from: "2027-12-31", to: "2027-01-01" } ].each do |params|
-      get PATH, params: params
+      get PATH, params: params, headers: api_headers
       assert_json_error(:bad_request, "invalid_date_range")
     end
     [ "", "2027-1-01", "2027-02-29", "2027-04-31", "0000-01-01", "2027-01-01T00:00:00Z", " 2027-01-01", [ "2027-01-01" ], { value: "2027-01-01" } ].each do |value|
@@ -250,6 +257,68 @@ class RussLiveEventsApiTest < ActionDispatch::IntegrationTest
     assert_operator changed["updated_at"], :>, original["updated_at"]
   end
 
+  test "missing empty incorrect and altered credentials are rejected" do
+    [ {}, api_headers(""), api_headers("wrong"), api_headers(API_TOKEN.upcase),
+      api_headers(API_TOKEN + "extra"), api_headers(" " + API_TOKEN) ].each do |headers|
+      fetch_events(headers: headers)
+      assert_json_error(:unauthorized, "unauthorized")
+      assert_equal 'ApiKey realm="russ-live"', response.headers["WWW-Authenticate"]
+      assert_includes response.headers["Cache-Control"], "no-store"
+      assert_not_includes response.body, API_TOKEN
+    end
+  end
+
+  test "website sessions and URL tokens do not grant API access" do
+    sign_in_as users(:one)
+    fetch_events(headers: {}, token: API_TOKEN, api_key: API_TOKEN)
+    assert_json_error(:unauthorized, "unauthorized")
+  end
+
+  test "authentication happens before date validation and event queries" do
+    query = Public::RussLiveEventsQuery
+    original = query.instance_method(:call)
+    query.define_method(:call) { raise "Must not query events" }
+    fetch_events(headers: {})
+    assert_json_error(:unauthorized, "unauthorized")
+    get PATH
+    assert_json_error(:unauthorized, "unauthorized")
+  ensure
+    query.define_method(:call, original) if original
+  end
+
+  test "missing or weak server configuration fails closed" do
+    [ nil, "", "short" ].each do |token|
+      token.nil? ? ENV.delete("RUSS_LIVE_API_TOKEN") : ENV["RUSS_LIVE_API_TOKEN"] = token
+      fetch_events
+      assert_json_error(:service_unavailable, "temporarily_unavailable")
+      assert_not_includes response.body, "RUSS_LIVE_API_TOKEN"
+    end
+  end
+
+  test "rotating the configured token revokes the old token immediately" do
+    new_token = "new-synthetic-token-" + ("b" * 40)
+    ENV["RUSS_LIVE_API_TOKEN"] = new_token
+    fetch_events
+    assert_json_error(:unauthorized, "unauthorized")
+    fetch_events(headers: api_headers(new_token))
+    assert_response :ok
+  end
+
+  test "API key works alongside staging HTTP basic authentication" do
+    fetch_events(headers: api_headers.merge("Authorization" => "Basic c3ludGhldGljOnN5bnRoZXRpYw=="))
+    assert_response :ok
+  end
+
+  test "rate limit cache failure cannot bypass authentication" do
+    store = Api::V1::RussLiveEventsController.cache_store
+    original = store.method(:increment)
+    store.define_singleton_method(:increment) { |*| nil }
+    fetch_events(headers: {})
+    assert_json_error(:unauthorized, "unauthorized")
+  ensure
+    store.define_singleton_method(:increment, original) if original
+  end
+
   private
 
   def create_event(**attributes)
@@ -258,8 +327,12 @@ class RussLiveEventsApiTest < ActionDispatch::IntegrationTest
       promoter_id: "382" }.merge(attributes))
   end
 
-  def fetch_events(**params)
-    get PATH, params: { from: "2027-01-01", to: "2027-12-31" }.merge(params)
+  def api_headers(token = API_TOKEN)
+    { "X-Russ-Live-Api-Key" => token }
+  end
+
+  def fetch_events(headers: api_headers, **params)
+    get PATH, params: { from: "2027-01-01", to: "2027-12-31" }.merge(params), headers: headers
   end
 
   def payload

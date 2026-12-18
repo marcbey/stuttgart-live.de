@@ -1,5 +1,9 @@
 module AppConfig
   class << self
+    def russ_live_api_token
+      fetch(:russ_live_api, :token, env: "RUSS_LIVE_API_TOKEN")
+    end
+
     def eventim_user
       fetch(:eventim, :user, env: "EVENTIM_USER")
     end

@@ -3,6 +3,7 @@ module Api
     class RussLiveEventsController < ActionController::API
       before_action :disable_caching
       rate_limit to: 60, within: 1.minute, with: :rate_limited
+      before_action :authenticate_api_client
 
       rescue_from StandardError, with: :internal_error
       rescue_from ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid,
@@ -15,6 +16,17 @@ module Api
       end
 
       private
+
+      def authenticate_api_client
+        expected_token = AppConfig.russ_live_api_token
+        return temporarily_unavailable unless expected_token.is_a?(String) && expected_token.bytesize >= 32
+
+        supplied_token = request.headers["X-Russ-Live-Api-Key"].to_s
+        return if ActiveSupport::SecurityUtils.secure_compare(expected_token, supplied_token)
+
+        response.headers["WWW-Authenticate"] = 'ApiKey realm="russ-live"'
+        render_error(:unauthorized, "unauthorized", "Ein gültiger API-Schlüssel ist erforderlich.")
+      end
 
       def disable_caching
         response.headers["Cache-Control"] = "no-store"
@@ -29,8 +41,8 @@ module Api
         render_error(:too_many_requests, "rate_limit_exceeded", "Zu viele Anfragen. Bitte nach 60 Sekunden erneut versuchen.")
       end
 
-      def temporarily_unavailable(error)
-        Rails.error.report(error)
+      def temporarily_unavailable(error = nil)
+        Rails.error.report(error) if error
         response.headers["Retry-After"] = "60"
         render_error(:service_unavailable, "temporarily_unavailable", "Die Veranstaltungsdaten sind vorübergehend nicht verfügbar.")
       end
