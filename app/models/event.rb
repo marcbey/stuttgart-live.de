@@ -270,6 +270,8 @@ class Event < ApplicationRecord
   end
 
   def past?
+    return start_at.to_date < Date.current if start_time_hidden? && start_at
+
     (opening_hours_end_at || start_at)&.past? || false
   end
 

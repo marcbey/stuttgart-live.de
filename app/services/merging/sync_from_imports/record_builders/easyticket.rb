@@ -31,7 +31,11 @@ module Merging
         end
 
         def start_at
-          event_time.start_at
+          # Keep the existing sort key for dates without a clock time. A fallback
+          # must never count as evidence for one of the opening hours.
+          event_time.start_at || parse_datetime(payload["date_time"]) ||
+            parse_datetime(payload.dig("data", "event_date", "date_time")) ||
+            combine_date_and_time(projected_attributes[:concert_date], nil)
         end
 
         def start_time_hidden?
@@ -44,29 +48,23 @@ module Merging
 
         def event_time
           @event_time ||= Importing::Easyticket::EventTime.new(
-            timestamp: timestamp,
+            timestamp: supplied_timestamp,
             payload: payload,
             booking_info: normalize_import_description(payload["booking_info"]),
             info: event_info
           )
         end
 
-        def timestamp
-          datetime =
-            parse_datetime(payload["date_time"]) ||
-            parse_datetime(payload.dig("data", "event_date", "date_time"))
-          return datetime if datetime.present?
+        def supplied_timestamp
+          [ payload["date_time"], payload.dig("data", "event_date", "date_time") ].each do |value|
+            next unless value.to_s.match?(/[T\s](?:[01]?\d|2[0-3]):[0-5]\d\b/)
 
-          date = projected_attributes[:concert_date]
-          return nil if date.nil?
+            datetime = parse_datetime(value)
+            return datetime if datetime
+          end
 
-          time_value =
-            payload["time"].to_s.strip.presence ||
-            payload.dig("data", "event_date", "time").to_s.strip.presence ||
-            parse_time_from_datetime(payload["date_time"]) ||
-            parse_time_from_datetime(payload.dig("data", "event_date", "date_time"))
-
-          combine_date_and_time(date, time_value)
+          time = payload["time"].to_s.strip.presence || payload.dig("data", "event_date", "time")
+          combine_date_and_time(projected_attributes[:concert_date], time, fallback_time: nil)
         end
 
         def doors_at

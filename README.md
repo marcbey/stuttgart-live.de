@@ -98,7 +98,7 @@ Der Easyticket-Importer lädt zunächst einen Event-Dump und verarbeitet anschli
 
 Bei Tageskarten kann die technische Uhrzeit das Ende bezeichnen. Wenn Easy Ticket die Anzeige der Uhrzeit deaktiviert (`show_event_time = 0`), prüft der Merge die Öffnungszeiten im importierten Text. Bei genau einem eindeutigen Zeitfenster am selben Tag muss die gelieferte Uhrzeit einer der beiden Grenzen entsprechen. Dann zeigt Stuttgart Live Beginn und Ende an und markiert den Termin erst nach der Schließzeit als abgelaufen. Ansonsten bleibt die Zeit intern zur Sortierung erhalten und öffentlich erscheint nur das Datum. Der nächste vollständige Merge prüft auch bestehende Termine mit noch vorhandenen Rohimporten.
 
-Die Buchungsinformationen für den konkreten Termin haben Vorrang vor den allgemeinen Öffnungszeiten einer Reihe. Bei einem erkannten Zeitfenster blendet die Detailseite widersprechende, alleinstehende Öffnungszeiten im Beschreibungstext aus. Der gespeicherte Text bleibt erhalten.
+Die Buchungsinformationen für den konkreten Termin haben Vorrang vor den allgemeinen Öffnungszeiten einer Reihe. Bei einem erkannten Zeitfenster blendet die Detailseite widersprechende, alleinstehende Öffnungszeiten aus dem Importtext aus. Der gespeicherte Text bleibt erhalten. Interne Ersatzwerte bestätigen keine Öffnungszeiten. Bei ausgeblendeter Uhrzeit gilt der Termin erst am Folgetag als abgelaufen.
 
 Im Editor kannst du eine ausgeblendete Uhrzeit nach Rücksprache mit dem Veranstalter bestätigen oder ändern. Ein geänderter Beginn bei Easy-Ticket-Events bleibt bei späteren Importen erhalten. Um wieder die Anbieterzeit zu übernehmen, entferne den Haken bei „Beginn bestätigen und vor Importen schützen“ und speichere. Die Übernahme erfolgt beim nächsten Merge.
 

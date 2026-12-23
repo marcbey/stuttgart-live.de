@@ -9,12 +9,19 @@ module Importing
 
       # Older descriptions can contain the series' hours as a separate paragraph
       # in addition to the correct hours for this occurrence.
-      def self.description_for(text, from:, to:)
+      def self.description_for(text, event:)
+        from = event.start_at
+        to = event.opening_hours_end_at
         return text unless from && to
 
+        imported = Array(event.source_snapshot&.dig("sources")).flat_map do |source|
+          next [] unless source["source"] == "easyticket"
+
+          source["event_info"].to_s.split(/\n{2,}/).map(&:strip)
+        end
         text.to_s.split(/\n{2,}/).reject do |paragraph|
           match = /\A#{HOURS}\.?\z/.match(paragraph.strip)
-          match && match.captures.map(&:to_i) != [ from.hour, from.min, to.hour, to.min ]
+          match && imported.include?(paragraph.strip) && match.captures.map(&:to_i) != [ from.hour, from.min, to.hour, to.min ]
         end.join("\n\n")
       end
 

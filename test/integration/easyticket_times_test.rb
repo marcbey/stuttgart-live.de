@@ -58,9 +58,12 @@ class EasyticketTimesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, sunday
     assert_not_includes response.body, saturday
     assert_includes response.body, "Anfahrt mit der Bahn"
-    event.update!(event_info: "Eigener Text der Redaktion")
+    editorial = "Eigener Text der Redaktion\n\nÖffnungszeiten: 11-17 Uhr"
+    event.update!(event_info: editorial)
     Merging::SyncFromImports.new.call
-    assert_equal "Eigener Text der Redaktion", event.reload.event_info
+    assert_equal editorial, event.reload.event_info
+    get event_path(event.slug)
+    assert_includes response.body, "Öffnungszeiten: 11-17 Uhr"
   end
 
   test "hides unconfirmed times on details, in schema and in the series calendar" do
@@ -135,6 +138,30 @@ class EasyticketTimesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a hidden technical time does not expire tickets during the event day" do
+    import("unknown", "2027-02-01 00:00:00", "")
+    Merging::SyncFromImports.new.call
+    event = dates.sole
+    travel_to Time.zone.local(2027, 2, 1, 21)
+    assert_not event.public_expired?
+    travel_to Time.zone.local(2027, 2, 2)
+    assert_predicate event, :public_expired?
+  end
+
+  test "a sorting fallback cannot confirm opening hours without a supplied time" do
+    import("missing", nil, "Öffnungszeiten: 14–20 Uhr", date: "2027-02-01")
+    import("invalid", nil, "Öffnungszeiten: 14–20 Uhr", date: "2027-02-02", time: "25:00")
+    import("date-only", "2027-02-03", "Öffnungszeiten: 00–18 Uhr")
+    import("valid", nil, "Öffnungszeiten: 14–20 Uhr", date: "2027-02-04", time: "20:00")
+    Merging::SyncFromImports.new.call
+    assert_equal 4, dates.size
+    dates.first(3).each do |event|
+      assert_predicate event, :start_time_hidden?
+      assert_nil event.opening_hours_end_at
+    end
+    assert_equal Time.zone.local(2027, 2, 4, 14), dates.last.start_at
+  end
+
   test "keeps regular concerts and accepts a later confirmed time" do
     import("concert", "2027-02-01 20:00:00", "Öffnungszeiten: 10-20 Uhr", show: 1)
     import("tba", "2027-02-02 22:00:00", "")
@@ -158,11 +185,11 @@ class EasyticketTimesTest < ActionDispatch::IntegrationTest
     JSON.parse(css_select("script[type='application/ld+json']").first.content)
   end
 
-  def import(id, time, info, show: 0, series_info: info)
+  def import(id, time, info, show: 0, series_info: info, **extra)
     RawEventImport.create!(
       import_source: import_sources(:one), import_event_type: "easyticket", source_identifier: id,
       payload: {
-        id: id, event_id: "winter", title_1: "Wintermarkt", date_time: time,
+        id: id, event_id: "winter", title_1: "Wintermarkt", date_time: time, **extra,
         loc_city: "Stuttgart", loc_name: "Halle", booking_info: info,
         ticket_url: "https://example.com/#{id}",
         data: { event: { show_event_time: show, info: series_info }, images: { winter: { large: "https://example.com/image.jpg" } } }

@@ -347,7 +347,7 @@ module Public
       def primary_description
         @primary_description ||= begin
           text = event.event_info.to_s.strip.presence || llm_enrichment&.event_description.to_s.strip.presence
-          normalized_copy(Importing::Easyticket::EventTime.description_for(text, from: event.start_at, to: event.opening_hours_end_at))
+          normalized_copy(Importing::Easyticket::EventTime.description_for(text, event: event))
         end
       end
 
