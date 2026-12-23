@@ -81,7 +81,11 @@ module Merging
           event.event_info = imported_description_text if imported_description_text.present?
         end
 
-        event.start_at = first_present_time(records, &:start_at)
+        unless event.start_time_manual?
+          event.start_at = first_present_time(records, &:start_at)
+          event.start_time_status = records.all?(&:start_time_hidden) ? "hidden" : "provided"
+          event.opening_hours_end_at = first_present_time(records, &:opening_hours_end_at)
+        end
         event.doors_at = first_present_time(records, &:doors_at)
         event.venue = first_present(records, &:venue) unless event.venue_manually_assigned?
         event.min_price = first_present_decimal(records, &:min_price)

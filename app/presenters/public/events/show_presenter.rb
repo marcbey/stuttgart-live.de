@@ -209,7 +209,7 @@ module Public
       end
 
       def schedule_line
-        return if event.start_at.blank? || doors_at.blank?
+        return if formatted_start_time.blank? || doors_at.blank?
 
         "Beginn: #{formatted_start_time} Uhr · Einlass: #{formatted_doors_time} Uhr"
       end
@@ -345,9 +345,10 @@ module Public
       end
 
       def primary_description
-        @primary_description ||= normalized_copy(
-          event.event_info.to_s.strip.presence || llm_enrichment&.event_description.to_s.strip.presence
-        )
+        @primary_description ||= begin
+          text = event.event_info.to_s.strip.presence || llm_enrichment&.event_description.to_s.strip.presence
+          normalized_copy(Importing::Easyticket::EventTime.description_for(text, event: event))
+        end
       end
 
       def description_text
@@ -441,7 +442,8 @@ module Public
           "@id" => "#{canonical_url}#event",
           name: schema_name,
           description: meta_description,
-          startDate: event.start_at&.iso8601,
+          startDate: event.public_start&.iso8601,
+          endDate: event.opening_hours_end_at&.iso8601,
           url: canonical_url,
           eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
           eventStatus: schema_event_status,
@@ -538,7 +540,7 @@ module Public
       end
 
       def formatted_start_time
-        return if event.start_at.blank?
+        return if event.start_at.blank? || event.start_time_hidden?
 
         view_context.l(event.start_at, format: "%H:%M")
       end

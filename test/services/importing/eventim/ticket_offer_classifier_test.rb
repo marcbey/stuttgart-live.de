@@ -91,6 +91,8 @@ module Importing
           artist_name: title,
           title: title,
           start_at: Time.zone.local(2026, 11, 10, 20, 0, 0),
+          start_time_hidden: false,
+          opening_hours_end_at: nil,
           doors_at: nil,
           city: "Stuttgart",
           venue: venue,

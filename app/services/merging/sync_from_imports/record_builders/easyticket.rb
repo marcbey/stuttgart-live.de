@@ -31,21 +31,40 @@ module Merging
         end
 
         def start_at
-          datetime =
-            parse_datetime(payload["date_time"]) ||
-            parse_datetime(payload.dig("data", "event_date", "date_time"))
-          return datetime if datetime.present?
+          # Keep the existing sort key for dates without a clock time. A fallback
+          # must never count as evidence for one of the opening hours.
+          event_time.start_at || parse_datetime(payload["date_time"]) ||
+            parse_datetime(payload.dig("data", "event_date", "date_time")) ||
+            combine_date_and_time(projected_attributes[:concert_date], nil)
+        end
 
-          date = projected_attributes[:concert_date]
-          return nil if date.nil?
+        def start_time_hidden?
+          event_time.hidden?
+        end
 
-          time_value =
-            payload["time"].to_s.strip.presence ||
-            payload.dig("data", "event_date", "time").to_s.strip.presence ||
-            parse_time_from_datetime(payload["date_time"]) ||
-            parse_time_from_datetime(payload.dig("data", "event_date", "date_time"))
+        def opening_hours_end_at
+          event_time.opening_hours_end_at
+        end
 
-          combine_date_and_time(date, time_value)
+        def event_time
+          @event_time ||= Importing::Easyticket::EventTime.new(
+            timestamp: supplied_timestamp,
+            payload: payload,
+            booking_info: normalize_import_description(payload["booking_info"]),
+            info: event_info
+          )
+        end
+
+        def supplied_timestamp
+          [ payload["date_time"], payload.dig("data", "event_date", "date_time") ].each do |value|
+            next unless value.to_s.match?(/[T\s](?:[01]?\d|2[0-3]):[0-5]\d\b/)
+
+            datetime = parse_datetime(value)
+            return datetime if datetime
+          end
+
+          time = payload["time"].to_s.strip.presence || payload.dig("data", "event_date", "time")
+          combine_date_and_time(projected_attributes[:concert_date], time, fallback_time: nil)
         end
 
         def doors_at
@@ -96,6 +115,8 @@ module Merging
         end
 
         def event_info
+          return @event_info if defined?(@event_info)
+
           text =
             [
               payload["text"],
@@ -107,7 +128,7 @@ module Merging
               payload.dig("data", "event", "additional_info")
             ].map(&:to_s).reject(&:blank?).join("\n\n")
 
-          normalize_import_description(text)
+          @event_info = normalize_import_description(text)
         end
 
         def min_price

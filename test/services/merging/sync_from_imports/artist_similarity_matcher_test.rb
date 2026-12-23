@@ -197,6 +197,8 @@ class Merging::SyncFromImports::ArtistSimilarityMatcherTest < ActiveSupport::Tes
       artist_name: artist_name,
       title: title,
       start_at: start_at,
+      start_time_hidden: false,
+      opening_hours_end_at: nil,
       doors_at: nil,
       city: nil,
       venue: "Im Wizemann",

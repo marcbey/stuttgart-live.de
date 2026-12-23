@@ -270,6 +270,9 @@ end %>
               <span class="design-detail-preview-fact-value">
                 <% if item.label == "Beginn" %>
                   Beginn: <%= item.value %>
+                  <% if @event.opening_hours_end_at.present? %>
+                    <span class="design-detail-preview-fact-inline">Ende: <%= l(@event.opening_hours_end_at, format: "%H:%M") %> Uhr</span>
+                  <% end %>
                 <% else %>
                   <%= item.value %>
                 <% end %>

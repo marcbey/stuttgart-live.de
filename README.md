@@ -94,7 +94,13 @@ bin/rake importing:reservix:run
 
 ### Easyticket
 
-Der Easyticket-Importer lädt zunächst einen Event-Dump und verarbeitet anschließend jeden Datensatz einzeln. Wenn im Dump noch keine brauchbaren Bildkandidaten enthalten sind, wird zusätzlich ein Detail-Request ausgeführt und als `detail_payload` am `RawEventImport` gespeichert. Als eindeutige Rohimport-ID dient im Regelfall `event_id:datum`, damit unterschiedliche Termine desselben Events getrennt bleiben.
+Der Easyticket-Importer lädt zunächst einen Event-Dump und verarbeitet anschließend jeden Datensatz einzeln. Wenn im Dump noch keine brauchbaren Bildkandidaten enthalten sind, wird zusätzlich ein Detail-Request ausgeführt und als `detail_payload` am `RawEventImport` gespeichert. Die Termin-ID `id` trennt einzelne Vorstellungen. Fehlt sie, verwendet der Import `event_id:datum`.
+
+Bei Tageskarten kann die technische Uhrzeit das Ende bezeichnen. Wenn Easy Ticket die Anzeige der Uhrzeit deaktiviert (`show_event_time = 0`), prüft der Merge die Öffnungszeiten im importierten Text. Bei genau einem eindeutigen Zeitfenster am selben Tag muss die gelieferte Uhrzeit einer der beiden Grenzen entsprechen. Dann zeigt Stuttgart Live Beginn und Ende an und markiert den Termin erst nach der Schließzeit als abgelaufen. Ansonsten bleibt die Zeit intern zur Sortierung erhalten und öffentlich erscheint nur das Datum. Der nächste vollständige Merge prüft auch bestehende Termine mit noch vorhandenen Rohimporten.
+
+Die Buchungsinformationen für den konkreten Termin haben Vorrang vor den allgemeinen Öffnungszeiten einer Reihe. Bei einem erkannten Zeitfenster blendet die Detailseite widersprechende, alleinstehende Öffnungszeiten aus dem Importtext aus. Der gespeicherte Text bleibt erhalten. Interne Ersatzwerte bestätigen keine Öffnungszeiten. Bei ausgeblendeter Uhrzeit gilt der Termin erst am Folgetag als abgelaufen.
+
+Im Editor kannst du eine ausgeblendete Uhrzeit nach Rücksprache mit dem Veranstalter bestätigen oder ändern. Ein geänderter Beginn bei Easy-Ticket-Events bleibt bei späteren Importen erhalten. Um wieder die Anbieterzeit zu übernehmen, entferne den Haken bei „Beginn bestätigen und vor Importen schützen“ und speichere. Die Übernahme erfolgt beim nächsten Merge.
 
 ### Eventim
 
@@ -166,7 +172,7 @@ Die Event-Status und ihre sichtbaren Labels sind dabei:
 
 Wichtig für Updates bestehender Events:
 
-- Bei jedem Merge-Update werden `start_at`, `doors_at`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot` neu aus den aktuellen Importdaten gesetzt.
+- Bei jedem Merge-Update werden Beginn und gegebenenfalls Schließzeit, `doors_at`, `min_price`, `max_price`, `primary_source`, `source_fingerprint` und `source_snapshot` neu aus den aktuellen Importdaten gesetzt. Ein redaktionell geschützter Beginn und die zugehörige Schließzeit bleiben erhalten.
 - Die Banderole wird ausschließlich im Event-Editor gepflegt. Anbieter-Texte werden weder beim Anlegen noch bei späteren Importen in dieses Feld übernommen. Ein leer gespeichertes Feld bleibt leer, eigene Texte bleiben erhalten. Die Migration dieser Korrektur entfernt bereits gespeicherte Platzhalter mit dem genauen Text „Rabatt-Text“ (auch mit umgebenden Leerzeichen); andere Texte bleiben unverändert. Früher durch Imports überschriebene eigene Texte müssen bei Bedarf erneut im Editor eingetragen werden.
 - Linkvorschauen für geteilte Events sowie Suchmaschinen-Beschreibungen verwenden lesbaren Text ohne HTML-Tags. Absätze und Zeilenumbrüche werden zu Leerzeichen, HTML-Zeichen wie `&amp;` zu normalen Zeichen. Die formatierte Eventbeschreibung bleibt erhalten. Bereits zwischengespeicherte Vorschauen bei Messenger-Diensten können bis zur erneuten Abfrage noch den alten Text zeigen.
 - Das sichtbare Event-Feld `venue` verweist intern auf eine `Venue`. Im Editor gibt es dafür ein Search-as-you-type-Feld mit Vorschlägen aus den vorhandenen Venues; freie Eingaben legen beim Speichern bei Bedarf automatisch eine neue Venue an.

@@ -38,6 +38,8 @@ class Merging::SyncFromImports::ExactFingerprintMatcherTest < ActiveSupport::Tes
       artist_name: artist_name,
       title: "Published Event",
       start_at: start_at,
+      start_time_hidden: false,
+      opening_hours_end_at: nil,
       doors_at: nil,
       city: nil,
       venue: "Other Venue",
