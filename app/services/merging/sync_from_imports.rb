@@ -20,6 +20,8 @@ module Merging
       :artist_name,
       :title,
       :start_at,
+      :start_time_hidden,
+      :opening_hours_end_at,
       :doors_at,
       :city,
       :venue,

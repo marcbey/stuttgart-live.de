@@ -44,7 +44,7 @@ module Meta
     def schedule_line
       return unless event.start_at.present?
 
-      "#{I18n.l(event.start_at.to_date, format: "%d.%m.%Y")} · Beginn #{event.start_at.in_time_zone.strftime("%H:%M")} Uhr"
+      event.public_start_label(format: "%d.%m.%Y · Beginn %H:%M Uhr")
     end
 
     def venue_line

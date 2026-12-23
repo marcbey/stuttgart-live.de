@@ -142,6 +142,7 @@ module Backend
 
       @event.assign_attributes(event_attribute_params)
       @event.venue_manually_assigned = true if @event.will_save_change_to_venue_id?
+      apply_editorial_start_time(@event)
       prepare_promotion_banner_image(@event)
       prepare_promotion_banner_landscape_image(@event)
       prepare_highlight_video(@event)
@@ -519,6 +520,20 @@ module Backend
           :facebook_link
         ]
       )
+    end
+
+    def apply_editorial_start_time(event)
+      return unless event.primary_source == "easyticket" || event.start_time_manual?
+
+      if event.will_save_change_to_start_at? || params[:manual_start_time] == "1"
+        event.start_time_status = :manual
+        closing = event.opening_hours_end_at
+        if closing && (event.start_at.blank? || closing.to_date != event.start_at.to_date || closing <= event.start_at)
+          event.opening_hours_end_at = nil
+        end
+      elsif event.start_time_manual? && params[:manual_start_time] == "0"
+        event.start_time_status = :provided
+      end
     end
 
     def event_attribute_params

@@ -17,6 +17,16 @@
     <%= form.datetime_local_field :start_at,
                                   value: event.start_at&.strftime("%Y-%m-%dT%H:%M"),
                                   class: "form-input" %>
+    <% if event.start_time_hidden? || event.start_time_manual? %>
+      <% if event.start_time_hidden? %>
+        <p class="form-hint">Easy Ticket blendet diese Uhrzeit aus. Bitte vor der Freigabe beim Veranstalter prüfen.</p>
+      <% end %>
+      <label class="form-checkbox">
+        <%= hidden_field_tag :manual_start_time, "0", id: nil %>
+        <%= check_box_tag :manual_start_time, "1", event.start_time_manual? %>
+        Beginn bestätigen und vor Importen schützen
+      </label>
+    <% end %>
   </div>
   <div>
     <%= form.label :doors_at, "Einlass", class: "form-label" %>

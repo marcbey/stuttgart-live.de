@@ -711,7 +711,7 @@ module Newsletter
 
       <<~HTML.squish
         #{item_genre_badge_html(item)}
-        <span class="newsletter-mobile-date" style="display:block;white-space:nowrap;line-height:1.3;">#{escape(I18n.l(event.start_at, format: time_format))}</span>
+        <span class="newsletter-mobile-date" style="display:block;white-space:nowrap;line-height:1.3;">#{escape(event.public_start_label(format: time_format, date_format: "%d.%m.%y"))}</span>
         <span class="newsletter-mobile-venue" style="display:block;margin-top:3px;line-height:1.3;">#{escape(event.venue)}</span>
       HTML
     end
@@ -1133,7 +1133,7 @@ module Newsletter
     end
 
     def event_label(event)
-      [ I18n.l(event.start_at, format: "%d.%m.%Y %H:%M Uhr"), event.venue ].compact_blank.join(", ")
+      [ event.public_start_label, event.venue ].compact_blank.join(", ")
     end
 
     def item_url(item)

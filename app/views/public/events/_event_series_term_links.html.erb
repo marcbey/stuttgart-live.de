@@ -28,9 +28,9 @@
           <div class="event-detail-series-term-list event-detail-series-term-list--visible" role="list">
             <% desktop_visible_series_events.each_with_index do |series_event, index| %>
               <% term_label_format = series_event.start_at.min.zero? ? "%d.%m. %H Uhr" : "%d.%m. %H:%M Uhr" %>
-              <% aria_label = "Weiterer Termin: #{l(series_event.start_at, format: '%d.%m.%Y %H:%M Uhr')}" %>
+              <% aria_label = "Weiterer Termin: #{series_event.public_start_label}" %>
               <% link_classes = ["event-detail-series-term-link", ("event-detail-series-term-link--mobile-hidden" if index >= 3)].compact.join(" ") %>
-              <%= link_to l(series_event.start_at, format: term_label_format),
+              <%= link_to series_event.public_start_label(format: term_label_format, date_format: "%d.%m."),
                           public_event_detail_path(series_event, browse_state),
                           class: link_classes,
                           role: "listitem",
@@ -117,8 +117,8 @@
                          data-day-key="<%= day_key %>"
                          <%= "hidden" unless date == active_day %>>
                       <% day_events.sort_by { |series_event| [series_event.start_at, series_event.id] }.each do |series_event| %>
-                        <% aria_label = "Weiterer Termin: #{l(series_event.start_at, format: '%d.%m.%Y %H:%M Uhr')}" %>
-                        <%= link_to l(series_event.start_at, format: "%H:%M"),
+                        <% aria_label = "Weiterer Termin: #{series_event.public_start_label}" %>
+                        <%= link_to series_event.public_start_label(format: "%H:%M", date_format: "%d.%m."),
                                     public_event_detail_path(series_event, browse_state),
                                     class: "event-series-calendar-time#{" is-current" if series_event.id == current_event&.id}",
                                     aria: { label: aria_label } %>
@@ -135,8 +135,8 @@
       <div class="event-detail-series-term-list event-detail-series-term-list--compact" role="list">
         <% series_events.each do |series_event| %>
           <% term_label_format = series_event.start_at.min.zero? ? "%d.%m. %H Uhr" : "%d.%m. %H:%M Uhr" %>
-          <% aria_label = "Weiterer Termin: #{l(series_event.start_at, format: '%d.%m.%Y %H:%M Uhr')}" %>
-          <%= link_to l(series_event.start_at, format: term_label_format),
+          <% aria_label = "Weiterer Termin: #{series_event.public_start_label}" %>
+          <%= link_to series_event.public_start_label(format: term_label_format, date_format: "%d.%m."),
                       public_event_detail_path(series_event, browse_state),
                       class: "event-detail-series-term-link",
                       role: "listitem",

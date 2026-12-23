@@ -7,7 +7,7 @@
           data-action="change->event-term-select#navigate">
     <% terms.each do |term| %>
       <% time_format = term.start_at.min.zero? ? "%d.%m.%Y · %H Uhr" : "%d.%m.%Y · %H:%M Uhr" %>
-      <option value="<%= public_event_detail_path(term, browse_state) %>" <%= "selected" if term.id == event.id %>><%= l(term.start_at, format: time_format) %></option>
+      <option value="<%= public_event_detail_path(term, browse_state) %>" <%= "selected" if term.id == event.id %>><%= term.public_start_label(format: time_format) %></option>
     <% end %>
   </select>
   <ul class="design-detail-highlight-term-list">
@@ -18,9 +18,11 @@
                         class: "design-detail-highlight-term",
                         href: (public_event_detail_path(term, browse_state) unless current_term),
                         aria: { current: ("page" if current_term) }) do %>
-          <time datetime="<%= term.start_at.iso8601 %>">
+          <time datetime="<%= term.public_start.iso8601 %>">
             <span><%= l(term.start_at, format: "%d.%m.%Y") %></span>
-            <span class="design-detail-highlight-term-time"><%= l(term.start_at, format: term.start_at.min.zero? ? "%H Uhr" : "%H:%M Uhr") %></span>
+            <% unless term.start_time_hidden? %>
+              <span class="design-detail-highlight-term-time"><%= l(term.start_at, format: term.start_at.min.zero? ? "%H Uhr" : "%H:%M Uhr") %></span>
+            <% end %>
           </time>
         <% end %>
       </li>

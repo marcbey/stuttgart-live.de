@@ -33,6 +33,8 @@ module Merging
             artist_name: artist_value,
             title: title_value,
             start_at: start_at,
+            start_time_hidden: start_time_hidden?,
+            opening_hours_end_at: opening_hours_end_at,
             doors_at: doors_at,
             city: city.to_s.strip.presence,
             venue: venue_value,
@@ -58,6 +60,14 @@ module Merging
         private
 
         attr_reader :payload, :raw_event_import
+
+        def start_time_hidden?
+          false
+        end
+
+        def opening_hours_end_at
+          nil
+        end
 
         def source
           raw_event_import.import_event_type

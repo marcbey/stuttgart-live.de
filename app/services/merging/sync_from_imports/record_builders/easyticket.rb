@@ -31,6 +31,27 @@ module Merging
         end
 
         def start_at
+          event_time.start_at
+        end
+
+        def start_time_hidden?
+          event_time.hidden?
+        end
+
+        def opening_hours_end_at
+          event_time.opening_hours_end_at
+        end
+
+        def event_time
+          @event_time ||= Importing::Easyticket::EventTime.new(
+            timestamp: timestamp,
+            payload: payload,
+            booking_info: normalize_import_description(payload["booking_info"]),
+            info: event_info
+          )
+        end
+
+        def timestamp
           datetime =
             parse_datetime(payload["date_time"]) ||
             parse_datetime(payload.dig("data", "event_date", "date_time"))
@@ -96,6 +117,8 @@ module Merging
         end
 
         def event_info
+          return @event_info if defined?(@event_info)
+
           text =
             [
               payload["text"],
@@ -107,7 +130,7 @@ module Merging
               payload.dig("data", "event", "additional_info")
             ].map(&:to_s).reject(&:blank?).join("\n\n")
 
-          normalize_import_description(text)
+          @event_info = normalize_import_description(text)
         end
 
         def min_price

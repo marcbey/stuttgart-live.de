@@ -55,6 +55,8 @@ class Event < ApplicationRecord
     grid_large: EventImage::GRID_VARIANT_2X2
   }.freeze
 
+  enum :start_time_status, { provided: "provided", hidden: "hidden", manual: "manual" }, prefix: :start_time
+
   belongs_to :published_by, class_name: "User", optional: true
   belongs_to :event_series, optional: true, autosave: true
   delegate :card_date_override, :card_date_override=, to: :event_series, prefix: :series, allow_nil: true
@@ -268,7 +270,15 @@ class Event < ApplicationRecord
   end
 
   def past?
-    start_at.present? && start_at < Time.current
+    (opening_hours_end_at || start_at)&.past? || false
+  end
+
+  def public_start
+    start_time_hidden? ? start_at&.to_date : start_at
+  end
+
+  def public_start_label(format: "%d.%m.%Y %H:%M Uhr", date_format: "%d.%m.%Y")
+    I18n.l(public_start, format: start_time_hidden? ? date_format : format)
   end
 
   def event_series?

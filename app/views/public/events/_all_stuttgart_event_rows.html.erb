@@ -8,8 +8,8 @@
   <% primary_genre = event.primary_genre %>
 
   <div class="all-stuttgart-event-row" role="row">
-    <time class="all-stuttgart-event-day <%= "all-stuttgart-event-day--time" if show_time_column %>" datetime="<%= show_time_column ? event.start_at.iso8601 : event.start_at.to_date.iso8601 %>" role="cell">
-      <strong><%= show_time_column ? event.start_at.strftime("%H:%M") : event.start_at.strftime("%d.%m.") %></strong>
+    <time class="all-stuttgart-event-day <%= "all-stuttgart-event-day--time" if show_time_column %>" datetime="<%= show_time_column ? event.public_start.iso8601 : event.start_at.to_date.iso8601 %>" role="cell">
+      <strong><%= show_time_column ? event.public_start_label(format: "%H:%M", date_format: "–") : event.start_at.strftime("%d.%m.") %></strong>
     </time>
 
     <div class="all-stuttgart-event-title" role="cell">

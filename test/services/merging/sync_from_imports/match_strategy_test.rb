@@ -56,6 +56,8 @@ class Merging::SyncFromImports::MatchStrategyTest < ActiveSupport::TestCase
       artist_name: artist_name,
       title: artist_name,
       start_at: start_at,
+      start_time_hidden: false,
+      opening_hours_end_at: nil,
       doors_at: nil,
       city: nil,
       venue: "Im Wizemann",
