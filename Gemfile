@@ -21,7 +21,7 @@ gem "cssbundling-rails"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 gem "json", ">= 2.21.2", "< 4.0"
-gem "mailjet", "~> 1.10"
+gem "mailjet", "~> 2.0"
 gem "openai", "~> 1.12"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
