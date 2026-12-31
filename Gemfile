@@ -83,6 +83,6 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "csv", "~> 3.3"
+gem "csv", "~> 3.4"
 
 gem "prawn", "~> 2.5"
